@@ -40,6 +40,13 @@
     @apply bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md
            transition-shadow duration-200;
   }
+  .form-label {
+    @apply mb-1.5 block text-sm font-medium text-gray-700;
+  }
+  .form-input {
+    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900
+           outline-none transition focus:border-transparent focus:ring-2 focus:ring-uch-green;
+  }
   .section-title {
     @apply text-2xl font-bold text-uch-green font-display mb-1;
   }

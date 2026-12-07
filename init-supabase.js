@@ -5,8 +5,12 @@
  * It creates the notices table with all necessary columns, policies, and indexes
  */
 
-const SUPABASE_URL = 'https://lmzdxzcmjycbldnsdapl.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtemR4emNtanljYmxkbnNkYXBsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzI4OTIsImV4cCI6MjA5NjEwODg5Mn0.W8qFoswfoI9oGo-rpYuPTm1DlOr-v-Bmi3xKSKwGqQE';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  throw new Error('Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.');
+}
 
 async function createUser(email, password) {
   try {
@@ -53,7 +57,12 @@ async function main() {
   console.log('=' .repeat(50));
   
   // Create test user
-  await createUser('officer@uch.edu.ng', 'TestPassword123!');
+  const email = process.env.TEST_USER_EMAIL;
+  const password = process.env.TEST_USER_PASSWORD;
+  if (!email || !password) {
+    throw new Error('Set TEST_USER_EMAIL and TEST_USER_PASSWORD; never commit test credentials.');
+  }
+  await createUser(email, password);
   
   console.log('\n' + '='.repeat(50));
   console.log('✅ Setup Complete!');

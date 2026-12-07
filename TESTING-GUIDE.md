@@ -5,7 +5,7 @@
 
 ## Test User Created
 ✅ **Email**: test.officer@gmail.com
-✅ **Password**: TestPassword123!
+✅ **Password**: Use the secure test password supplied out-of-band.
 
 ## ⚠️ What You Need to Do - 2 Simple Steps
 

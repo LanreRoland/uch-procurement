@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AlertCircle, Eye, FileText, LogOut, PlusCircle } from "lucide-react";
+import { AlertCircle, Eye, FileText, PlusCircle } from "lucide-react";
+import AdminShell from "@/components/AdminShell";
 import { requireAdmin } from "@/lib/cms/auth";
 import { getNoticeStats, listAdminNotices } from "@/lib/cms/notices";
 import { hasDatabaseConfig } from "@/lib/cms/db";
@@ -97,39 +98,5 @@ export default async function AdminDashboard() {
           </div>
         </div>
     </AdminShell>
-  );
-}
-
-function AdminShell({
-  username,
-  children,
-}: {
-  username: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-uch-green text-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="font-display font-bold text-sm">UCH Procurement</span>
-            <span className="text-white/40 text-xs">|</span>
-            <span className="text-white/60 text-xs uppercase tracking-widest">Admin CMS</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-xs text-white/60 hidden sm:block">{username}</span>
-            <form action="/admin/logout" method="post">
-              <button type="submit" className="flex items-center gap-1.5 text-xs text-white/70 hover:text-white transition-colors">
-                <LogOut size={14} /> Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {children}
-      </main>
-    </div>
   );
 }

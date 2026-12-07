@@ -18,6 +18,7 @@ const navLinks = [
   },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
+  { label: "Contractor Portal", href: "/contractor/login" },
 ];
 
 export default function Navbar() {

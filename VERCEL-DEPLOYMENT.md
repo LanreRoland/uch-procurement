@@ -41,7 +41,7 @@ Add these:
 - **Value**: `https://lmzdxzcmjycbldnsdapl.supabase.co`
 
 - **Name**: `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- **Value**: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtemR4emNtanljYmxkbnNkYXBsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzI4OTIsImV4cCI6MjA5NjEwODg5Mn0.W8qFoswfoI9oGo-rpYuPTm1DlOr-v-Bmi3xKSKwGqQE`
+- **Value**: Copy the current anon key from Supabase project settings; do not commit it to this repository.
 
 Then click **Deploy**!
 
@@ -57,7 +57,7 @@ You'll get a Vercel URL like: `https://uch-procurement.vercel.app`
 2. Go to admin login: `https://your-url.vercel.app/admin/login`
 3. Use credentials:
    - Email: `test.officer@gmail.com`
-   - Password: `TestPassword123!`
+   - Password: Use the secure password supplied out-of-band.
 
 ### Before Testing Admin:
 ⚠️ **Don't forget**: Disable email confirmation in Supabase (see TESTING-GUIDE.md)

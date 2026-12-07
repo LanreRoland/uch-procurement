@@ -23,10 +23,9 @@ create policy "Public can read published notices"
   on notices for select
   using (published = true);
 
--- Policy: Authenticated users (procurement officers) can manage all notices
-create policy "Authenticated can manage notices"
-  on notices for all
-  using (auth.role() = 'authenticated');
+-- Notice writes are intentionally not granted to all authenticated users.
+-- Contractors authenticate through Supabase and must not receive staff access.
+-- The existing admin CMS writes through its protected server-side connection.
 
 -- Create indexes for performance
 create index idx_notices_type on notices (type);

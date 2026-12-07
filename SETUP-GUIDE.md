@@ -37,7 +37,7 @@
 4. Fill in the values:
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://xxxxx.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-current-anon-key>
    ```
 
 ## Step 4: Set Up Authentication (Optional but Recommended)

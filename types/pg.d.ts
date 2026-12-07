@@ -14,5 +14,15 @@ declare module "pg" {
       text: string,
       values?: unknown[]
     ): Promise<QueryResult<T>>;
+
+    connect(): Promise<PoolClient>;
+  }
+
+  export interface PoolClient {
+    query<T = Record<string, unknown>>(
+      text: string,
+      values?: unknown[]
+    ): Promise<QueryResult<T>>;
+    release(): void;
   }
 }

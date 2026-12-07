@@ -4,7 +4,7 @@
 
 - [x] `.env.local` created with your Supabase API credentials
 - [x] Project URL: `https://lmzdxzcmjycbldnsdapl.supabase.co`
-- [x] Anon Key: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtemR4emNtanljYmxkbnNkYXBsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzI4OTIsImV4cCI6MjA5NjEwODg5Mn0.W8qFoswfoI9oGo-rpYuPTm1DlOr-v-Bmi3xKSKwGqQE`
+- [x] Anon Key: configured through the environment (never commit the value)
 
 ## 🔄 Remaining Steps (5 minutes)
 
@@ -51,7 +51,7 @@ create index idx_notices_deadline on notices (deadline);
 2. Click **Add user** or **Create a new user**
 3. Enter:
    - Email: `officer@uch.edu.ng` (or any test email)
-   - Password: `TestPassword123!` (or secure password of your choice)
+   - Password: use a unique secure password supplied out-of-band
 4. Click **Create user**
 
 ### Step 3: Test Locally

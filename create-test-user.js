@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 
-const SUPABASE_URL = 'https://lmzdxzcmjycbldnsdapl.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtemR4emNtanljYmxkbnNkYXBsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1MzI4OTIsImV4cCI6MjA5NjEwODg5Mn0.W8qFoswfoI9oGo-rpYuPTm1DlOr-v-Bmi3xKSKwGqQE';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  throw new Error('Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in the environment.');
+}
 
 async function signUpUser(email, password) {
   try {
@@ -45,14 +49,19 @@ async function main() {
   console.log('🚀 UCH Procurement - Create Test User');
   console.log('='.repeat(50));
   
-  await signUpUser('officer@uch-ibadan.org.ng', 'TestPassword123!');
+  const email = process.env.TEST_USER_EMAIL;
+  const password = process.env.TEST_USER_PASSWORD;
+  if (!email || !password) {
+    throw new Error('Set TEST_USER_EMAIL and TEST_USER_PASSWORD; never commit test credentials.');
+  }
+  await signUpUser(email, password);
   
   console.log('\n' + '='.repeat(50));
   console.log('✅ Done!');
   console.log('\nYou can now test the app by:');
   console.log('1. Go to http://localhost:3001/admin/login');
-  console.log('2. Enter email: officer@uch.edu.ng');
-  console.log('3. Enter password: TestPassword123!');
+  console.log(`2. Enter email: ${email}`);
+  console.log('3. Enter the password supplied through TEST_USER_PASSWORD');
   console.log('4. Create a procurement notice!');
 }
 
