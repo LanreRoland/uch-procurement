@@ -8,7 +8,7 @@ export default function ContractorRegisterPage() {
       <div className="mx-auto max-w-md">
         <Link href="/" className="mb-7 inline-block text-sm font-semibold text-uch-green hover:underline">← Back to public portal</Link>
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-          <div className="bg-uch-green px-8 py-7 text-white"><ShieldCheck className="mb-3 text-uch-gold" /><h1 className="font-display text-2xl font-bold">Create contractor account</h1><p className="mt-1 text-sm text-white/70">Use an authorized company email address.</p></div>
+          <div className="bg-uch-green px-8 py-7 text-white"><ShieldCheck className="mb-3 text-uch-gold" /><h1 className="font-display text-2xl font-bold">Create contractor account</h1><p className="mt-1 text-sm text-white/70">Use any valid email address you can access.</p></div>
           <div className="p-8"><ContractorAuthForm mode="register" /></div>
         </div>
       </div>

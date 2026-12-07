@@ -1,5 +1,6 @@
 import type { ContractorDocument, ContractorProfile, ContractorStatus } from "@/lib/contractors/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendRegistrationDecisionEmail } from "@/lib/email/resend";
 
 export interface ContractorRegistrationSummary extends ContractorProfile {
   document_count: number;
@@ -60,5 +61,19 @@ export async function reviewContractorRegistration(input: {
       throw new Error("This registration is no longer awaiting review.");
     }
     throw new Error("Unable to record the verification decision.");
+  }
+
+  const { data: profile } = await supabase
+    .from("contractor_profiles")
+    .select("company_name,contact_email")
+    .eq("user_id", input.userId)
+    .maybeSingle();
+  if (profile) {
+    await sendRegistrationDecisionEmail({
+      to: profile.contact_email,
+      companyName: profile.company_name,
+      decision: input.decision,
+      reason: reason || null,
+    });
   }
 }

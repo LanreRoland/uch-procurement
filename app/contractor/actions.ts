@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ContractorActionState } from "@/lib/contractors/types";
 import { validateAccountEmail, validatePassword, validateRegistrationForm } from "@/lib/contractors/validation";
+import { sendProcurementReviewAlert, sendRegistrationSubmittedEmail } from "@/lib/email/resend";
 
 const documentBucket = "contractor-documents";
 const maxFileSize = 5 * 1024 * 1024;
@@ -166,9 +167,32 @@ export async function submitRegistrationAction(
   _state: ContractorActionState | null,
 ): Promise<ContractorActionState> {
   try {
-    const { supabase } = await requireContractor();
+    const { supabase, user } = await requireContractor();
     const { error } = await supabase.rpc("submit_contractor_registration");
     if (error) throw new Error("Complete the profile and upload the CAC document before submitting.");
+    const { data: profile } = await supabase
+      .from("contractor_profiles")
+      .select("user_id,company_name,cac_number,contact_email")
+      .eq("user_id", user.id)
+      .single();
+    if (profile) {
+      const notifications: Promise<boolean>[] = [
+        sendRegistrationSubmittedEmail({
+          to: profile.contact_email,
+          companyName: profile.company_name,
+        }),
+      ];
+      const procurementEmail = process.env.PROCUREMENT_NOTIFICATION_EMAIL;
+      if (procurementEmail) {
+        notifications.push(sendProcurementReviewAlert({
+          to: procurementEmail,
+          companyName: profile.company_name,
+          cacNumber: profile.cac_number,
+          userId: profile.user_id,
+        }));
+      }
+      await Promise.all(notifications);
+    }
     revalidatePath("/contractor/dashboard");
     return { success: "Registration submitted for procurement review." };
   } catch (error) {

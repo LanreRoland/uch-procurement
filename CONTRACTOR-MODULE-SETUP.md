@@ -6,6 +6,15 @@
 4. In Supabase Authentication, set the Site URL and allowed redirect URLs for `/auth/callback` on local, preview, and production domains.
 5. Enable email confirmation and use a production SMTP provider before launch.
 
+## Resend email configuration
+
+1. Verify an owned sender domain in Resend.
+2. Add `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `PROCUREMENT_NOTIFICATION_EMAIL` to Vercel Production.
+3. In Supabase Authentication SMTP settings, configure Resend as the custom SMTP provider so signup confirmations and password resets use the same verified domain.
+4. Keep the API key server-only. Never prefix it with `NEXT_PUBLIC_` or commit it.
+
+The application sends registration receipts, staff review alerts, and approval/correction/decline decisions through the Resend API. Delivery failures are logged but never roll back an already-recorded procurement decision.
+
 ## Security notes
 
 - Contractor documents live in a private bucket. Administrators receive a signed link valid for 60 seconds.
