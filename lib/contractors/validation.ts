@@ -33,8 +33,8 @@ export function validateRegistrationForm(formData: FormData) {
 }
 
 export function validatePassword(password: string) {
-  if (password.length < 12 || password.length > 128) {
-    throw new Error("Password must be between 12 and 128 characters.");
+  if (password.length < 12) {
+    throw new Error("Password must be at least 12 characters.");
   }
   if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
     throw new Error("Password must include uppercase, lowercase, number, and symbol characters.");

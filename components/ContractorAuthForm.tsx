@@ -37,7 +37,6 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
             autoComplete={mode === "register" ? "new-password" : "current-password"}
             required
             minLength={mode === "register" ? 12 : undefined}
-            maxLength={128}
             className="form-input pr-12"
           />
           <PasswordVisibilityButton
@@ -47,7 +46,7 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
           />
         </div>
         {mode === "register" && (
-          <p className="mt-1.5 text-xs leading-5 text-gray-500">At least 12 characters with uppercase, lowercase, a number, and a symbol.</p>
+          <p className="mt-1.5 text-xs leading-5 text-gray-500">Use 12 or more characters with uppercase, lowercase, a number, and a symbol. Longer passphrases are welcome.</p>
         )}
       </div>
       {mode === "register" && (
@@ -61,7 +60,6 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
               autoComplete="new-password"
               required
               minLength={12}
-              maxLength={128}
               className="form-input pr-12"
             />
             <PasswordVisibilityButton
