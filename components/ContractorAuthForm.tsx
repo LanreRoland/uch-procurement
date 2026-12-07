@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, LockKeyhole } from "lucide-react";
+import { useActionState, useState } from "react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { loginContractorAction, signUpContractorAction } from "@/app/contractor/actions";
 
 export default function ContractorAuthForm({ mode }: { mode: "login" | "register" }) {
   const action = mode === "login" ? loginContractorAction : signUpContractorAction;
   const [state, formAction, pending] = useActionState(action, null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   return (
     <form action={formAction} className="space-y-5">
@@ -27,16 +29,23 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
       </div>
       <div>
         <label htmlFor="password" className="form-label">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={mode === "register" ? "new-password" : "current-password"}
-          required
-          minLength={mode === "register" ? 12 : undefined}
-          maxLength={128}
-          className="form-input"
-        />
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete={mode === "register" ? "new-password" : "current-password"}
+            required
+            minLength={mode === "register" ? 12 : undefined}
+            maxLength={128}
+            className="form-input pr-12"
+          />
+          <PasswordVisibilityButton
+            visible={showPassword}
+            onToggle={() => setShowPassword((value) => !value)}
+            fieldLabel="password"
+          />
+        </div>
         {mode === "register" && (
           <p className="mt-1.5 text-xs leading-5 text-gray-500">At least 12 characters with uppercase, lowercase, a number, and a symbol.</p>
         )}
@@ -44,7 +53,23 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
       {mode === "register" && (
         <div>
           <label htmlFor="confirm_password" className="form-label">Confirm password</label>
-          <input id="confirm_password" name="confirm_password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} className="form-input" />
+          <div className="relative">
+            <input
+              id="confirm_password"
+              name="confirm_password"
+              type={showConfirmation ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              minLength={12}
+              maxLength={128}
+              className="form-input pr-12"
+            />
+            <PasswordVisibilityButton
+              visible={showConfirmation}
+              onToggle={() => setShowConfirmation((value) => !value)}
+              fieldLabel="password confirmation"
+            />
+          </div>
         </div>
       )}
       <button type="submit" disabled={pending} className="btn-primary w-full justify-center py-3 disabled:cursor-not-allowed disabled:opacity-60">
@@ -58,5 +83,27 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
         </Link>
       </p>
     </form>
+  );
+}
+
+function PasswordVisibilityButton({
+  visible,
+  onToggle,
+  fieldLabel,
+}: {
+  visible: boolean;
+  onToggle: () => void;
+  fieldLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={`${visible ? "Hide" : "Show"} ${fieldLabel}`}
+      aria-pressed={visible}
+      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-gray-500 transition-colors hover:text-uch-green focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-uch-green"
+    >
+      {visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+    </button>
   );
 }
