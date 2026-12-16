@@ -35,6 +35,8 @@ export default async function NoticeDetailPage({
   const deadlineEnd = notice.deadline
     ? new Date(`${notice.deadline.slice(0, 10)}T23:59:59+01:00`)
     : null;
+  // This dynamic server page intentionally evaluates the deadline at request time.
+  // eslint-disable-next-line react-hooks/purity
   const isClosed = Boolean(deadlineEnd && deadlineEnd.getTime() < Date.now());
 
   return (

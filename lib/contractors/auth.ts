@@ -9,6 +9,7 @@ const maxAge = 60 * 60 * 12;
 export interface ContractorAccount {
   id: string;
   email: string;
+  session_version: number;
 }
 
 interface StoredAccount extends ContractorAccount {
@@ -48,7 +49,7 @@ export async function createContractorAccount(email: string, password: string) {
     const { rows } = await query<ContractorAccount>(
       `INSERT INTO contractor_accounts (email, password_salt, password_hash)
        VALUES ($1, $2, $3)
-       RETURNING id, email`,
+       RETURNING id, email, session_version`,
       [email, salt, passwordHash],
     );
     return rows[0];
@@ -62,7 +63,7 @@ export async function createContractorAccount(email: string, password: string) {
 
 export async function verifyContractorCredentials(email: string, password: string) {
   const { rows } = await query<StoredAccount>(
-    `SELECT id, email, password_salt, password_hash
+    `SELECT id, email, password_salt, password_hash, session_version
      FROM contractor_accounts
      WHERE lower(email) = lower($1)
      LIMIT 1`,
@@ -73,7 +74,7 @@ export async function verifyContractorCredentials(email: string, password: strin
   const candidate = (await deriveKey(password, account.password_salt)).toString("base64");
   if (!safeEqual(candidate, account.password_hash)) return null;
   await query("UPDATE contractor_accounts SET last_login_at = now() WHERE id = $1", [account.id]);
-  return { id: account.id, email: account.email };
+  return { id: account.id, email: account.email, session_version: account.session_version };
 }
 
 export async function createPasswordCredential(password: string) {
@@ -84,12 +85,12 @@ export async function createPasswordCredential(password: string) {
 
 export async function updateContractorPassword(userId: string, password: string) {
   const { salt, passwordHash } = await createPasswordCredential(password);
-  await query("UPDATE contractor_accounts SET password_salt = $1, password_hash = $2 WHERE id = $3", [salt, passwordHash, userId]);
+  await query("UPDATE contractor_accounts SET password_salt = $1, password_hash = $2, session_version = session_version + 1 WHERE id = $3", [salt, passwordHash, userId]);
 }
 
 export async function createContractorSession(account: ContractorAccount) {
   const issuedAt = Date.now().toString();
-  const payload = `${account.id}:${issuedAt}`;
+  const payload = `${account.id}:${account.session_version}:${issuedAt}`;
   const cookieStore = await cookies();
   cookieStore.set(cookieName, `${payload}.${sign(payload)}`, {
     httpOnly: true,
@@ -111,12 +112,12 @@ export async function getContractorSession(): Promise<ContractorAccount | null> 
   if (!value) return null;
   const [payload, signature] = value.split(".");
   if (!payload || !signature || !safeEqual(sign(payload), signature)) return null;
-  const [id, issuedAt] = payload.split(":");
+  const [id, sessionVersion, issuedAt] = payload.split(":");
   const age = Date.now() - Number(issuedAt);
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isFinite(age) || age < 0 || age > maxAge * 1000) return null;
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !/^\d+$/.test(sessionVersion) || !Number.isFinite(age) || age < 0 || age > maxAge * 1000) return null;
   const { rows } = await query<ContractorAccount>(
-    "SELECT id, email FROM contractor_accounts WHERE id = $1 LIMIT 1",
-    [id],
+    "SELECT id, email, session_version FROM contractor_accounts WHERE id = $1 AND session_version = $2 LIMIT 1",
+    [id, Number(sessionVersion)],
   );
   return rows[0] ?? null;
 }

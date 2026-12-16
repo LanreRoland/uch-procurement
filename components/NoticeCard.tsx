@@ -33,6 +33,8 @@ export default function NoticeCard({ notice }: { notice: Notice }) {
   const deadlineEnd = notice.deadline
     ? new Date(`${notice.deadline.slice(0, 10)}T23:59:59+01:00`)
     : null;
+  // This server-rendered deadline label intentionally reflects the request time.
+  // eslint-disable-next-line react-hooks/purity
   const isClosed = Boolean(deadlineEnd && deadlineEnd.getTime() < Date.now());
 
   return (

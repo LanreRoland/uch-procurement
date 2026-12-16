@@ -15,8 +15,9 @@ const statusView = {
   declined: { label: "Declined", description: "The registration did not meet the verification requirements.", icon: XCircle, color: "text-red-800 bg-red-100" },
 } as const;
 
-export default async function ContractorDashboardPage() {
+export default async function ContractorDashboardPage({ searchParams }: { searchParams: Promise<{ saved?: string; submitted?: string; notice?: string }> }) {
   const account = await requireContractor();
+  const queryParams = await searchParams;
   const [profileResult, documentResult, eventsResult, tendersResult, bidsResult] = await Promise.all([
     query<ContractorProfile>("SELECT * FROM contractor_profiles WHERE user_id = $1 LIMIT 1", [account.id]),
     query<ContractorDocument>(
@@ -59,6 +60,9 @@ export default async function ContractorDashboardPage() {
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6">
+        {queryParams.saved && <div role="status" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900">Registration draft and CAC document saved securely. You can now submit it for verification.</div>}
+        {queryParams.submitted && <div role="status" className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-900">Registration submitted successfully. The procurement team can now review it.</div>}
+        {queryParams.notice === "verification-required" && <div role="alert" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">Your company must be verified before you can start a bid.</div>}
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="text-sm text-gray-500">Signed in as {account.email}</p><h1 className="mt-1 font-display text-3xl font-bold text-gray-900">Company verification</h1></div>
           <div className={`inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-semibold ${view.color}`}><StatusIcon size={17} /> {view.label}</div>

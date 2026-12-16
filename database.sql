@@ -46,6 +46,22 @@ CREATE TABLE IF NOT EXISTS contractor_accounts (
 CREATE UNIQUE INDEX IF NOT EXISTS contractor_accounts_email_unique
   ON contractor_accounts (lower(email));
 
+ALTER TABLE contractor_accounts
+  ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS auth_rate_limits (
+  action TEXT NOT NULL,
+  key_hash TEXT NOT NULL,
+  window_started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+  blocked_until TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (action, key_hash)
+);
+
+CREATE INDEX IF NOT EXISTS auth_rate_limits_cleanup
+  ON auth_rate_limits (updated_at);
+
 CREATE TABLE IF NOT EXISTS contractor_password_resets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE CASCADE,

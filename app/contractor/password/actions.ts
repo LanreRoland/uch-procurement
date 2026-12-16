@@ -6,12 +6,14 @@ import { getPool, query } from "@/lib/cms/db";
 import { createPasswordCredential } from "@/lib/contractors/auth";
 import { validateAccountEmail, validatePassword } from "@/lib/contractors/validation";
 import { sendPasswordResetEmail } from "@/lib/email/resend";
+import { enforceAuthRateLimit } from "@/lib/security/rate-limit";
 
 type State = { error?: string; success?: string } | null;
 
 export async function requestPasswordResetAction(_state: State, formData: FormData): Promise<State> {
   try {
     const email = validateAccountEmail(String(formData.get("email") || ""));
+    await enforceAuthRateLimit({ action: "contractor-password-reset", identifier: email, maximumAttempts: 4, windowSeconds: 60 * 60, blockSeconds: 60 * 60 });
     const result = await query<{ id: string; email: string }>("SELECT id, email FROM contractor_accounts WHERE lower(email) = lower($1) LIMIT 1", [email]);
     const account = result.rows[0];
     if (account) {
@@ -44,7 +46,7 @@ export async function resetPasswordAction(_state: State, formData: FormData): Pr
       const record = reset.rows[0];
       if (!record) throw new Error("This reset link is invalid or has expired.");
       const credential = await createPasswordCredential(password);
-      await client.query("UPDATE contractor_accounts SET password_salt = $1, password_hash = $2 WHERE id = $3", [credential.salt, credential.passwordHash, record.user_id]);
+      await client.query("UPDATE contractor_accounts SET password_salt = $1, password_hash = $2, session_version = session_version + 1 WHERE id = $3", [credential.salt, credential.passwordHash, record.user_id]);
       await client.query("UPDATE contractor_password_resets SET used_at = now() WHERE id = $1", [record.id]);
       await client.query("COMMIT");
     } catch (error) {

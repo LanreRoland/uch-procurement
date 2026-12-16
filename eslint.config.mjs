@@ -1,19 +1,16 @@
-import { FlatCompat } from "@eslint/eslintrc";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
 
-const filename = fileURLToPath(import.meta.url);
-const directory = path.dirname(filename);
-const compat = new FlatCompat({ baseDirectory: directory });
-
-const config = [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+const config = defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts"],
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
-];
+  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts"]),
+]);
 
 export default config;

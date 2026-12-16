@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash } from "crypto";
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { getPool } from "@/lib/cms/db";
@@ -14,21 +14,32 @@ import {
 import type { ContractorActionState } from "@/lib/contractors/types";
 import { validateAccountEmail, validatePassword, validateRegistrationForm } from "@/lib/contractors/validation";
 import { sendProcurementReviewAlert, sendRegistrationSubmittedEmail } from "@/lib/email/resend";
+import { RateLimitError, clearAuthRateLimit, enforceAuthRateLimit, rateLimitMessage } from "@/lib/security/rate-limit";
+import { validateUpload } from "@/lib/upload";
 
-const maxFileSize = 5 * 1024 * 1024;
+const safeRegistrationErrors = [
+  "Company name must be",
+  "CAC number must be",
+  "Contact name must be",
+  "Contact email must be",
+  "Contact phone must be",
+  "Registered address must be",
+  "Enter a valid",
+  "Choose a document",
+  "Each document must be",
+  "Documents must be genuine",
+  "The file content does not match",
+  "That CAC number is already registered.",
+  "This registration is locked",
+  "Complete the profile",
+  "This registration has already been submitted.",
+];
 
-function detectAllowedFile(bytes: Uint8Array) {
-  const pdf = bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
-  const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const png = bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, i) => bytes[i] === value);
-  if (pdf) return { mime: "application/pdf", suffix: "pdf" };
-  if (jpeg) return { mime: "image/jpeg", suffix: "jpg" };
-  if (png) return { mime: "image/png", suffix: "png" };
-  throw new Error("CAC document must be a genuine PDF, JPEG, or PNG file.");
-}
-
-function safeOriginalName(name: string) {
-  return name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 180) || "cac-document";
+function registrationError(error: unknown, fallback: string) {
+  if (error instanceof Error && safeRegistrationErrors.some((message) => error.message.startsWith(message))) return error.message;
+  const reference = randomUUID().slice(0, 8).toUpperCase();
+  console.error("Contractor registration failed", { reference, error: error instanceof Error ? error.name : "UnknownError" });
+  return `${fallback} Reference: ${reference}.`;
 }
 
 export async function signUpContractorAction(
@@ -41,10 +52,12 @@ export async function signUpContractorAction(
     const confirmation = String(formData.get("confirm_password") || "");
     validatePassword(password);
     if (password !== confirmation) throw new Error("Passwords do not match.");
+    await enforceAuthRateLimit({ action: "contractor-signup", identifier: email, maximumAttempts: 4, windowSeconds: 60 * 60, blockSeconds: 60 * 60 });
     const account = await createContractorAccount(email, password);
     await createContractorSession(account);
   } catch (error) {
     unstable_rethrow(error);
+    if (error instanceof RateLimitError) return { error: rateLimitMessage(error) };
     const message = error instanceof Error ? error.message : "Unable to create the account.";
     if (message.includes("already exists")) return { error: message };
     console.error("Contractor account creation failed", { error: error instanceof Error ? error.name : "UnknownError" });
@@ -60,10 +73,13 @@ export async function loginContractorAction(
   try {
     const email = validateAccountEmail(String(formData.get("email") || ""));
     const password = String(formData.get("password") || "");
+    await enforceAuthRateLimit({ action: "contractor-login", identifier: email, maximumAttempts: 8, windowSeconds: 15 * 60, blockSeconds: 30 * 60 });
     const account = await verifyContractorCredentials(email, password);
     if (!account) return { error: "Invalid email or password." };
     await createContractorSession(account);
+    await clearAuthRateLimit("contractor-login", email);
   } catch (error) {
+    if (error instanceof RateLimitError) return { error: rateLimitMessage(error) };
     console.error("Contractor login failed", { error: error instanceof Error ? error.name : "UnknownError" });
     return { error: "Unable to sign in right now. Please try again shortly." };
   }
@@ -83,22 +99,11 @@ export async function saveRegistrationAction(
     const account = await requireContractor();
     const registration = validateRegistrationForm(formData);
     const fileValue = formData.get("cac_document");
-    let file: { bytes: Buffer; mime: string; suffix: string; originalName: string; size: number; sha256: string } | null = null;
+    let file: Awaited<ReturnType<typeof validateUpload>> & { suffix: string } | null = null;
 
     if (fileValue instanceof File && fileValue.size > 0) {
-      if (fileValue.size > maxFileSize) throw new Error("CAC document must be 5 MB or smaller.");
-      const bytes = new Uint8Array(await fileValue.arrayBuffer());
-      const detected = detectAllowedFile(bytes);
-      const declaredMime = fileValue.type.toLowerCase();
-      if (declaredMime && declaredMime !== detected.mime) throw new Error("The document content does not match its declared file type.");
-      file = {
-        bytes: Buffer.from(bytes),
-        mime: detected.mime,
-        suffix: detected.suffix,
-        originalName: safeOriginalName(fileValue.name),
-        size: fileValue.size,
-        sha256: createHash("sha256").update(bytes).digest("hex"),
-      };
+      const validated = await validateUpload(fileValue);
+      file = { ...validated, suffix: validated.mime === "application/pdf" ? "pdf" : validated.mime === "image/jpeg" ? "jpg" : "png" };
     }
 
     const client = await getPool().connect();
@@ -147,10 +152,10 @@ export async function saveRegistrationAction(
       client.release();
     }
     revalidatePath("/contractor/dashboard");
-    return { success: "Registration draft saved securely." };
+    redirect("/contractor/dashboard?saved=1");
   } catch (error) {
     unstable_rethrow(error);
-    return { error: error instanceof Error ? error.message : "Unable to save the registration." };
+    return { error: registrationError(error, "Unable to save the registration right now.") };
   }
 }
 
@@ -196,9 +201,9 @@ export async function submitRegistrationAction(
     if (procurementEmail) notifications.push(sendProcurementReviewAlert({ to: procurementEmail, companyName: profile.company_name, cacNumber: profile.cac_number, userId: profile.user_id }));
     await Promise.all(notifications);
     revalidatePath("/contractor/dashboard");
-    return { success: "Registration submitted for procurement review." };
+    redirect("/contractor/dashboard?submitted=1");
   } catch (error) {
     unstable_rethrow(error);
-    return { error: error instanceof Error ? error.message : "Unable to submit the registration." };
+    return { error: registrationError(error, "Unable to submit the registration right now.") };
   }
 }
