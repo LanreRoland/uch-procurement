@@ -11,6 +11,14 @@ function required(formData: FormData, name: string) {
   return value;
 }
 
+function lagosDateTime(formData: FormData, name: string) {
+  const value = required(formData, name);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new Error(`${name.replaceAll("_", " ")} is invalid.`);
+  const date = new Date(`${value}:00+01:00`);
+  if (!Number.isFinite(date.getTime())) throw new Error(`${name.replaceAll("_", " ")} is invalid.`);
+  return date;
+}
+
 export async function createTenderAction(formData: FormData) {
   const admin = await requireAdmin();
   const referenceNo = required(formData, "reference_no").toUpperCase();
@@ -19,8 +27,8 @@ export async function createTenderAction(formData: FormData) {
   const department = required(formData, "department");
   const summary = required(formData, "summary");
   const description = required(formData, "description");
-  const opensAt = required(formData, "opens_at");
-  const deadline = required(formData, "deadline");
+  const opensAt = lagosDateTime(formData, "opens_at");
+  const deadline = lagosDateTime(formData, "deadline");
   const contactEmail = String(formData.get("contact_email") || "").trim() || null;
   const publish = formData.get("publish") === "on";
   const requirementTitles = formData.getAll("requirement_title").map(String);
@@ -29,7 +37,7 @@ export async function createTenderAction(formData: FormData) {
     .map((item, index) => ({ title: item.trim(), description: requirementDescriptions[index]?.trim() || "" }))
     .filter((item) => item.title);
   if (requirements.length === 0) throw new Error("Add at least one submission requirement.");
-  if (new Date(deadline).getTime() <= new Date(opensAt).getTime()) throw new Error("The deadline must be after the opening time.");
+  if (deadline.getTime() <= opensAt.getTime()) throw new Error("The deadline must be after the opening time.");
 
   const client = await getPool().connect();
   let id = "";
@@ -117,10 +125,10 @@ export async function updateTenderAction(formData: FormData) {
   const department = required(formData, "department");
   const summary = required(formData, "summary");
   const description = required(formData, "description");
-  const opensAt = required(formData, "opens_at");
-  const deadline = required(formData, "deadline");
+  const opensAt = lagosDateTime(formData, "opens_at");
+  const deadline = lagosDateTime(formData, "deadline");
   const contactEmail = String(formData.get("contact_email") || "").trim() || null;
-  if (new Date(deadline).getTime() <= new Date(opensAt).getTime()) throw new Error("The deadline must be after the opening time.");
+  if (deadline.getTime() <= opensAt.getTime()) throw new Error("The deadline must be after the opening time.");
   await getPool().query(`UPDATE tenders SET title = $1, category = $2, department = $3, summary = $4, description = $5, opens_at = $6, deadline = $7, contact_email = $8 WHERE id = $9`, [title, category, department, summary, description, opensAt, deadline, contactEmail, id]);
   await getPool().query(`INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id) VALUES ('administrator', $1, 'tender_updated', 'tender', $2)`, [admin.username, id]);
   revalidatePath("/tenders");

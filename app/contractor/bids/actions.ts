@@ -13,14 +13,15 @@ export async function startBidAction(formData: FormData) {
   const tenderId = String(formData.get("tender_id") || "");
   const profile = await query<{ status: string }>("SELECT status FROM contractor_profiles WHERE user_id = $1", [account.id]);
   if (profile.rows[0]?.status !== "approved") redirect("/contractor/dashboard?notice=verification-required");
-  const tender = await query<{ status: string; opens_at: string; deadline: string }>("SELECT status, opens_at, deadline FROM tenders WHERE id = $1 AND published_at IS NOT NULL", [tenderId]);
-  const item = tender.rows[0];
-  if (!item || item.status !== "open" || new Date(item.opens_at) > new Date() || new Date(item.deadline) <= new Date()) throw new Error("This opportunity is not open for submissions.");
   const result = await query<{ id: string }>(
-    `INSERT INTO bids (tender_id, contractor_id) VALUES ($1, $2)
+    `INSERT INTO bids (tender_id, contractor_id)
+     SELECT id, $2 FROM tenders
+     WHERE id = $1 AND status = 'open' AND published_at IS NOT NULL
+       AND opens_at <= now() AND deadline > now()
      ON CONFLICT (tender_id, contractor_id) DO UPDATE SET updated_at = now()
      RETURNING id`, [tenderId, account.id],
   );
+  if (!result.rows[0]) redirect(`/tenders/${tenderId}?notice=not-open`);
   redirect(`/contractor/bids/${result.rows[0].id}`);
 }
 

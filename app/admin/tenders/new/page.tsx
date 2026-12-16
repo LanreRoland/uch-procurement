@@ -14,8 +14,8 @@ export default async function NewTenderPage() {
         <div className="md:col-span-2"><Field label="Tender title" name="title" placeholder="Supply and installation of diagnostic equipment" /></div>
         <Field label="Department" name="department" defaultValue="Procurement Department" />
         <Field label="Contact email" name="contact_email" type="email" placeholder="procurement@uch-ibadan.org.ng" required={false} />
-        <Field label="Opening date and time" name="opens_at" type="datetime-local" />
-        <Field label="Submission deadline" name="deadline" type="datetime-local" />
+        <Field label="Opening date and time (Lagos time)" name="opens_at" type="datetime-local" />
+        <Field label="Submission deadline (Lagos time)" name="deadline" type="datetime-local" />
         <div className="md:col-span-2"><label className="form-label" htmlFor="summary">Short summary</label><textarea id="summary" name="summary" required rows={3} className="form-input" placeholder="A concise summary shown on the opportunity listing." /></div>
         <div className="md:col-span-2"><label className="form-label" htmlFor="description">Full description and instructions</label><textarea id="description" name="description" required rows={7} className="form-input" placeholder="Scope, eligibility, submission instructions, and evaluation information." /></div>
       </div></section>

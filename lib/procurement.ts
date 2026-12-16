@@ -1,6 +1,7 @@
 import { query } from "@/lib/cms/db";
 
 export type TenderStatus = "draft" | "open" | "closed" | "awarded" | "cancelled";
+export type TenderAvailability = "open" | "scheduled" | "closed";
 
 export interface Tender {
   id: string;
@@ -75,8 +76,15 @@ export async function listAdminTenders() {
 }
 
 export function tenderIsOpen(tender: Tender) {
-  const now = Date.now();
-  return tender.status === "open" && new Date(tender.opens_at).getTime() <= now && new Date(tender.deadline).getTime() > now;
+  return tenderAvailability(tender) === "open";
+}
+
+export function tenderAvailability(tender: Tender, now = Date.now()): TenderAvailability {
+  if (tender.status !== "open") return "closed";
+  const opensAt = new Date(tender.opens_at).getTime();
+  const deadline = new Date(tender.deadline).getTime();
+  if (!Number.isFinite(opensAt) || !Number.isFinite(deadline) || deadline <= now) return "closed";
+  return opensAt > now ? "scheduled" : "open";
 }
 
 export function formatPortalDate(value: string) {
