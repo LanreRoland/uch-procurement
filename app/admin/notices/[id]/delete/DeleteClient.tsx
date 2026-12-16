@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { deleteNoticeAction } from "@/app/admin/notices/actions";
@@ -27,7 +27,7 @@ export default function DeleteNoticeClient({ id, title }: { id: string; title: s
         )}
         <div className="flex gap-3 justify-center">
           <Link href="/admin/notices" className="btn-secondary text-sm">
-            <ArrowLeft size={14} /> Cancel
+            Cancel
           </Link>
           <form action={formAction}>
             <input type="hidden" name="id" value={id} />

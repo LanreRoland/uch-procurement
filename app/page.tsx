@@ -1,132 +1,61 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import NoticeCard from "@/components/NoticeCard";
 import Link from "next/link";
-import { ArrowRight, Shield, FileText, Award, Megaphone } from "lucide-react";
+import { Award, Building2, CheckCircle2, ClipboardCheck, FileText, Search, ShieldCheck, UploadCloud } from "lucide-react";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
+import NoticeCard from "@/components/NoticeCard";
+import { hasDatabaseConfig } from "@/lib/cms/db";
 import { listPublishedNotices } from "@/lib/cms/notices";
 import type { Notice } from "@/lib/cms/types";
-import { hasDatabaseConfig } from "@/lib/cms/db";
+import { formatPortalDate, listPublicTenders, tenderIsOpen, type Tender } from "@/lib/procurement";
 
-const highlights = [
-  { icon: FileText, label: "Tender Notices", desc: "Open invitations for procurement bids.", href: "/notices?type=tender", color: "bg-blue-50 text-blue-700" },
-  { icon: Award, label: "Contract Awards", desc: "Published results of awarded contracts.", href: "/notices?type=award", color: "bg-yellow-50 text-yellow-700" },
-  { icon: Shield, label: "General Notices", desc: "Official announcements and circulars.", href: "/notices?type=notice", color: "bg-green-50 text-uch-green" },
-  { icon: Megaphone, label: "Adverts", desc: "Public adverts from the Procurement Dept.", href: "/notices?type=advert", color: "bg-purple-50 text-purple-700" },
+export const dynamic = "force-dynamic";
+
+const journey = [
+  { icon: Building2, title: "Verify your company", text: "Create an account, register the company, and submit CAC evidence for approval." },
+  { icon: Search, title: "Find an opportunity", text: "Review open tenders, deadlines, eligibility information, and the exact checklist." },
+  { icon: UploadCloud, title: "Prepare your bid", text: "Upload one document against each requirement and save your work as a draft." },
+  { icon: ClipboardCheck, title: "Submit and track", text: "Receive a time-stamped receipt and follow document-level review feedback." },
 ];
 
 export default async function HomePage() {
   let recentNotices: Notice[] = [];
-
-  try {
-    if (!hasDatabaseConfig()) {
-      return renderHomePage(recentNotices);
+  let tenders: Array<Tender & { requirement_count: number }> = [];
+  if (hasDatabaseConfig()) {
+    try {
+      [recentNotices, tenders] = await Promise.all([
+        listPublishedNotices({ limit: 3 }),
+        listPublicTenders("").then((items) => items.slice(0, 3)),
+      ]);
+    } catch (error) {
+      console.error("Unable to load portal content", error);
     }
-
-    recentNotices = await listPublishedNotices({ limit: 6 });
-  } catch (error) {
-    console.error("Error fetching notices:", error);
   }
 
-  return renderHomePage(recentNotices);
-}
-
-function renderHomePage(recentNotices: Notice[]) {
-  return (
-    <>
-      <Navbar />
-
-      <section className="relative bg-uch-green overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-5"
-          style={{
-            backgroundImage: "repeating-linear-gradient(45deg, #C9A227 0, #C9A227 1px, transparent 0, transparent 50%)",
-            backgroundSize: "20px 20px",
-          }}
-        />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-white">
-          <p className="text-uch-gold text-xs uppercase tracking-[0.25em] font-semibold mb-4">
-            Federal Republic of Nigeria
-          </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold leading-tight max-w-2xl mb-6">
-            University College Hospital<br />
-            <span className="text-uch-gold">Procurement Portal</span>
-          </h1>
-          <p className="text-white/80 text-lg max-w-xl leading-relaxed mb-8">
-            Official platform for tenders, contract awards, and procurement notices
-            in compliance with the Public Procurement Act 2007.
-          </p>
-          <div className="flex flex-wrap gap-4">
-            <Link href="/notices" className="btn-gold">
-              View All Notices <ArrowRight size={16} />
-            </Link>
-            <Link href="/about" className="btn-secondary border-white/40 text-white hover:bg-white/10 hover:text-white">
-              About Procurement
-            </Link>
+  return <>
+    <Navbar />
+    <main>
+      <section className="page-hero relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-black/15 to-transparent" />
+        <div className="relative mx-auto max-w-7xl px-4 py-24 text-white sm:px-6 lg:px-8 lg:py-32">
+          <div className="max-w-3xl">
+            <p className="text-sm font-bold uppercase tracking-[0.24em] text-amber-300">University College Hospital, Ibadan</p>
+            <h1 className="mt-5 font-display text-4xl font-bold leading-tight sm:text-6xl">Transparent procurement.<br />One controlled workflow.</h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-white/85">Discover opportunities, complete tender-specific requirements, submit bids securely, and receive clear review feedback from the UCH Procurement Department.</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Link href="/tenders" className="btn-gold justify-center">Browse opportunities</Link><Link href="/contractor/register" className="btn-secondary justify-center border-white/50 bg-white/10 text-white hover:bg-white hover:text-uch-green">Register as a contractor</Link></div>
+            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-white/80"><span className="flex items-center gap-2"><ShieldCheck size={18} className="text-amber-300" /> Private contractor documents</span><span className="flex items-center gap-2"><CheckCircle2 size={18} className="text-amber-300" /> Time-stamped submissions</span></div>
           </div>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {highlights.map(({ icon: Icon, label, desc, href, color }) => (
-            <Link key={href} href={href} className="card p-5 flex flex-col gap-3 group hover:border-uch-green/30">
-              <span className={`inline-flex items-center justify-center w-10 h-10 rounded-lg ${color}`}>
-                <Icon size={20} />
-              </span>
-              <div>
-                <p className="font-semibold text-gray-900 group-hover:text-uch-green transition-colors">
-                  {label}
-                </p>
-                <p className="text-xs text-gray-500 mt-0.5">{desc}</p>
-              </div>
-              <ArrowRight size={14} className="text-gray-300 group-hover:text-uch-gold transition-colors mt-auto" />
-            </Link>
-          ))}
-        </div>
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="max-w-2xl"><p className="eyebrow">How it works</p><h2 className="mt-2 font-display text-3xl font-bold text-slate-950 sm:text-4xl">From registration to review</h2><p className="mt-3 text-base leading-7 text-slate-600">The portal keeps every procurement step visible and traceable for contractors and the procurement team.</p></div>
+        <div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-4">{journey.map(({ icon: Icon, title, text }) => <article key={title} className="glass-card p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-uch-green text-white"><Icon size={21} /></span><h3 className="mt-5 text-lg font-bold text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{text}</p></article>)}</div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="flex items-end justify-between mb-8">
-          <div>
-            <h2 className="section-title">Recent Notices</h2>
-            <p className="section-sub">Latest procurement activities</p>
-          </div>
-          <Link href="/notices" className="text-sm text-uch-green font-medium hover:text-uch-gold flex items-center gap-1">
-            View all <ArrowRight size={14} />
-          </Link>
-        </div>
-        {recentNotices.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {recentNotices.map((notice) => (
-              <NoticeCard key={notice.id} notice={notice} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-20 text-gray-400">
-            <FileText size={40} className="mx-auto mb-3 opacity-30" />
-            <p>No notices published yet. Check back soon.</p>
-          </div>
-        )}
-      </section>
+      <section className="border-y border-emerald-900/10 bg-uch-green/95 py-16 text-white"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">Live opportunities</p><h2 className="mt-2 font-display text-3xl font-bold">Tender notices accepting bids</h2></div><Link href="/tenders" className="text-base font-semibold text-amber-300 hover:text-white">View all opportunities</Link></div><div className="mt-8 grid gap-5 lg:grid-cols-3">{tenders.length ? tenders.map((tender) => <Link key={tender.id} href={`/tenders/${tender.id}`} className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur transition hover:bg-white/15"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">{tenderIsOpen(tender) ? "Open" : tender.status}</span><span className="px-1 py-1 text-sm text-white/65">{tender.reference_no}</span></div><h3 className="mt-5 font-display text-xl font-bold">{tender.title}</h3><p className="mt-3 text-sm leading-6 text-white/70">Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <div className="rounded-2xl border border-white/15 bg-white/10 p-8 lg:col-span-3"><FileText size={28} className="text-amber-300" /><h3 className="mt-4 text-xl font-bold">No open tender has been published yet</h3><p className="mt-2 text-base text-white/70">Published opportunities will appear here automatically.</p></div>}</div></div></section>
 
-      <section className="bg-uch-green-light border-y border-uch-green/10 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div>
-            <p className="text-uch-green font-bold font-display text-lg">
-              Procurement Compliance
-            </p>
-            <p className="text-sm text-gray-600 mt-1">
-              All procurement activities comply with the <strong>Public Procurement Act, 2007</strong>{" "}
-              and guidelines of the Bureau of Public Procurement (BPP).
-            </p>
-          </div>
-          <Link href="/about#policy" className="btn-primary shrink-0">
-            Read Policy <ArrowRight size={14} />
-          </Link>
-        </div>
-      </section>
-
-      <Footer />
-    </>
-  );
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="eyebrow">Official updates</p><h2 className="mt-2 font-display text-3xl font-bold text-slate-950">Recent notices and awards</h2></div><Link href="/notices" className="font-semibold text-uch-green hover:underline">View all notices</Link></div>{recentNotices.length ? <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{recentNotices.map((notice) => <NoticeCard key={notice.id} notice={notice} />)}</div> : <div className="glass-card mt-8 p-10 text-center"><Award size={34} className="mx-auto text-slate-300" /><p className="mt-3 text-base text-slate-500">No public notices are available yet.</p></div>}</section>
+    </main>
+    <Footer />
+  </>;
 }

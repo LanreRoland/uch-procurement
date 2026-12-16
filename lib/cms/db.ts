@@ -19,6 +19,11 @@ export function getPool() {
       ssl: connectionString.includes("localhost")
         ? false
         : { rejectUnauthorized: false },
+      // Fail fast when the remote database is unreachable so public pages can
+      // render their empty-state content instead of hanging for a minute.
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 30_000,
+      max: 10,
     });
   }
 

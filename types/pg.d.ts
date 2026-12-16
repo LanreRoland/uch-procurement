@@ -8,6 +8,9 @@ declare module "pg" {
     constructor(config?: {
       connectionString?: string;
       ssl?: boolean | { rejectUnauthorized?: boolean };
+      connectionTimeoutMillis?: number;
+      idleTimeoutMillis?: number;
+      max?: number;
     });
 
     query<T = Record<string, unknown>>(

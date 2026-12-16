@@ -18,7 +18,7 @@ export async function initializeDatabaseSchema() {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Check if table already exists
-    const { error: checkError, data: checkData } = await supabase
+    const { error: checkError } = await supabase
       .from('notices')
       .select('id', { count: 'exact', head: true });
 
@@ -76,7 +76,7 @@ export async function initializeDatabaseSchema() {
           console.log('✅ Database schema initialized via RPC');
           return true;
         }
-      } catch (rpcError) {
+      } catch {
         console.log('⚠️ RPC function not available, schema must be initialized manually');
       }
 

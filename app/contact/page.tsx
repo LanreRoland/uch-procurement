@@ -1,6 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
+import { procurementContact } from "@/lib/site";
 
 export const metadata = {
   title: "Contact | UCH Procurement Portal",
@@ -42,31 +43,39 @@ export default function ContactPage() {
                   {
                     icon: MapPin,
                     label: "Address",
-                    value: "Procurement Department, University College Hospital,\nQueen Elizabeth Road, Ibadan, Oyo State, Nigeria.",
+                    value: procurementContact.address,
                   },
                   {
                     icon: Phone,
                     label: "Phone",
-                    value: "+234 (0) 2 241 1768",
+                    value: procurementContact.phoneDisplay,
+                    href: `tel:${procurementContact.phoneHref}`,
                   },
                   {
                     icon: Mail,
                     label: "Email",
-                    value: "procurement@uchibadan.edu.ng",
+                    value: procurementContact.email,
+                    href: `mailto:${procurementContact.email}`,
                   },
                   {
                     icon: Clock,
                     label: "Office Hours",
-                    value: "Monday – Friday: 8:00 am – 4:00 pm\n(Closed on Public Holidays)",
+                    value: procurementContact.officeHours,
                   },
-                ].map(({ icon: Icon, label, value }) => (
+                ].map(({ icon: Icon, label, value, href }) => (
                   <div key={label} className="flex gap-4">
                     <div className="w-10 h-10 bg-uch-green-light rounded-lg flex items-center justify-center flex-shrink-0">
                       <Icon size={18} className="text-uch-green" />
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 uppercase tracking-widest font-semibold mb-0.5">{label}</p>
-                      <p className="text-gray-700 text-sm whitespace-pre-line">{value}</p>
+                      {href ? (
+                        <a href={href} className="text-sm text-gray-700 hover:text-uch-green hover:underline">
+                          {value}
+                        </a>
+                      ) : (
+                        <p className="text-gray-700 text-sm whitespace-pre-line">{value}</p>
+                      )}
                     </div>
                   </div>
                 ))}

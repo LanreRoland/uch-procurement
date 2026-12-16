@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import NoticeForm from "@/components/NoticeForm";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { requireAdmin } from "@/lib/cms/auth";
 import { getAdminNotice } from "@/lib/cms/notices";
 
@@ -17,7 +16,6 @@ export default async function EditNoticePage({ params }: { params: Promise<{ id:
       <header className="bg-uch-green text-white shadow">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center gap-3">
           <Link href="/admin/notices" className="text-white/70 hover:text-white transition-colors">
-            <ArrowLeft size={16} />
           </Link>
           <span className="font-display font-bold text-sm">UCH Procurement</span>
           <span className="text-white/40 text-xs">| Edit Notice</span>

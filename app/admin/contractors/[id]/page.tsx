@@ -13,7 +13,7 @@ export default async function ContractorDetailPage({ params }: { params: Promise
   if (!profile) notFound();
   const fields = [["Company name", profile.company_name], ["CAC number", profile.cac_number], ["Authorized contact", profile.contact_name], ["Contact email", profile.contact_email], ["Contact phone", profile.contact_phone], ["Registered address", profile.registered_address]];
   return <AdminShell username={admin.username}>
-    <Link href="/admin/contractors" className="text-sm font-semibold text-uch-green hover:underline">← Contractor registrations</Link>
+    <Link href="/admin/contractors" className="text-sm font-semibold text-uch-green hover:underline">Contractor registrations</Link>
     <div className="mb-7 mt-5"><h1 className="font-display text-2xl font-bold text-gray-900">{profile.company_name}</h1><p className="mt-1 text-sm text-gray-500">Submitted {profile.submitted_at ? new Date(profile.submitted_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) : "Not submitted"}</p></div>
     <div className="grid gap-7 lg:grid-cols-[1fr_380px]">
       <div className="space-y-7">

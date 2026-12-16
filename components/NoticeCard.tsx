@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import { FileText, Calendar } from "lucide-react";
 
 export type NoticeType = "tender" | "notice" | "award" | "advert";
@@ -29,6 +29,12 @@ const typeBadge: Record<NoticeType, string> = {
 };
 
 export default function NoticeCard({ notice }: { notice: Notice }) {
+  const deadline = notice.deadline ? new Date(notice.deadline) : null;
+  const deadlineEnd = notice.deadline
+    ? new Date(`${notice.deadline.slice(0, 10)}T23:59:59+01:00`)
+    : null;
+  const isClosed = Boolean(deadlineEnd && deadlineEnd.getTime() < Date.now());
+
   return (
     <Link href={`/notices/${notice.id}`} className="block card p-5 group">
       <div className="flex items-start justify-between gap-4 mb-2">
@@ -45,12 +51,12 @@ export default function NoticeCard({ notice }: { notice: Notice }) {
       <div className="flex items-center gap-4 text-xs text-gray-400">
         <span className="flex items-center gap-1">
           <FileText size={12} />
-          {formatDistanceToNow(new Date(notice.created_at), { addSuffix: true })}
+          Published {format(new Date(notice.created_at), "d MMM yyyy")}
         </span>
-        {notice.deadline && (
-          <span className="flex items-center gap-1 text-red-500">
+        {deadline && (
+          <span className={`flex items-center gap-1 ${isClosed ? "text-gray-500" : "text-red-600"}`}>
             <Calendar size={12} />
-            Deadline: {new Date(notice.deadline).toLocaleDateString("en-NG")}
+            {isClosed ? "Closed" : "Deadline"}: {deadline.toLocaleDateString("en-NG")}
           </span>
         )}
       </div>

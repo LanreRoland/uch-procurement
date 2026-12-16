@@ -10,10 +10,10 @@ export default function AdminLoginPage() {
   const [state, formAction, loading] = useActionState(loginAdminAction, null);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-uch-green px-4">
+    <div className="portal-shell flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-lg shadow-2xl overflow-hidden">
-          <div className="bg-uch-green px-8 pt-8 pb-6 flex flex-col items-center">
+        <div className="glass-card overflow-hidden shadow-2xl">
+          <div className="page-hero flex flex-col items-center px-8 pb-6 pt-8">
             <Image
               src="/logo.jpg"
               alt="UCH Procurement"
@@ -33,7 +33,7 @@ export default function AdminLoginPage() {
                 Sign in to Admin
               </h1>
               <p className="text-sm text-gray-500">
-                Manage public notices and homepage notifications.
+                Manage contractors, opportunities, submissions, and public notices.
               </p>
             </div>
 
@@ -104,7 +104,7 @@ export default function AdminLoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-white/50 text-xs mt-6">
+        <p className="mt-6 text-center text-xs text-slate-600">
           UCH Procurement - University College Hospital, Ibadan
         </p>
       </div>

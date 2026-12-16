@@ -116,3 +116,42 @@ export async function sendRegistrationDecisionEmail(input: {
     ),
   });
 }
+
+export async function sendPasswordResetEmail(input: { to: string; resetUrl: string }) {
+  return sendEmail({
+    to: input.to,
+    subject: "Reset your UCH contractor portal password",
+    html: emailFrame(
+      "Reset contractor password",
+      `<p style="line-height:1.7">A password reset was requested for your UCH Procurement contractor account. This secure link expires in 30 minutes. If you did not request it, ignore this email.</p>`,
+      { label: "Reset password", href: input.resetUrl },
+    ),
+  });
+}
+
+export async function sendBidSubmittedEmail(input: { to: string; companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
+  const portalUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://uch-procurement.vercel.app"}/contractor/bids/${input.bidId}`;
+  return sendEmail({
+    to: input.to,
+    subject: `UCH bid receipt: ${input.receipt}`,
+    html: emailFrame("Bid submitted successfully", `<p style="line-height:1.7"><strong>${escapeHtml(input.companyName)}</strong> submitted a bid for <strong>${escapeHtml(input.tenderTitle)}</strong>.</p><p style="line-height:1.7">Receipt number: <strong>${escapeHtml(input.receipt)}</strong></p>`, { label: "View submission", href: portalUrl }),
+  });
+}
+
+export async function sendBidReviewEmail(input: { to: string; tenderTitle: string; status: string; bidId: string }) {
+  const portalUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://uch-procurement.vercel.app"}/contractor/bids/${input.bidId}`;
+  return sendEmail({
+    to: input.to,
+    subject: `UCH bid review update: ${input.tenderTitle}`,
+    html: emailFrame("Bid review updated", `<p style="line-height:1.7">Your submission for <strong>${escapeHtml(input.tenderTitle)}</strong> is now marked <strong>${escapeHtml(input.status.replaceAll("_", " "))}</strong>. Sign in to read the document-level feedback.</p>`, { label: "View review feedback", href: portalUrl }),
+  });
+}
+
+export async function sendBidAdminAlert(input: { to: string; companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
+  const reviewUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://uch-procurement.vercel.app"}/admin/bids/${input.bidId}`;
+  return sendEmail({
+    to: input.to,
+    subject: `Bid awaiting review: ${input.companyName}`,
+    html: emailFrame("Bid awaiting review", `<p style="line-height:1.7"><strong>${escapeHtml(input.companyName)}</strong> submitted a bid for <strong>${escapeHtml(input.tenderTitle)}</strong>.</p><p style="line-height:1.7">Receipt: <strong>${escapeHtml(input.receipt)}</strong></p>`, { label: "Review bid", href: reviewUrl }),
+  });
+}

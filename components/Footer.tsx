@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Phone, Mail, MapPin, ExternalLink } from "lucide-react";
+import { Phone, Mail, MapPin } from "lucide-react";
+import { procurementContact } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -45,7 +46,6 @@ export default function Footer() {
                     className="flex items-center gap-1.5 hover:text-uch-gold transition-colors"
                   >
                     {l.label}
-                    {l.external && <ExternalLink size={11} />}
                   </Link>
                 </li>
               ))}
@@ -60,15 +60,19 @@ export default function Footer() {
             <ul className="space-y-3 text-sm text-white/80">
               <li className="flex items-start gap-2.5">
                 <MapPin size={16} className="mt-0.5 text-uch-gold shrink-0" />
-                <span>Procurement Department, UCH, Queen Elizabeth Road, Ibadan, Oyo State, Nigeria</span>
+                <span>{procurementContact.address}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone size={16} className="text-uch-gold shrink-0" />
-                <span>+234 (0) 2 241 0088</span>
+                <a href={`tel:${procurementContact.phoneHref}`} className="hover:text-uch-gold transition-colors">
+                  {procurementContact.phoneDisplay}
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail size={16} className="text-uch-gold shrink-0" />
-                <span>procurement@uch-ibadan.org.ng</span>
+                <a href={`mailto:${procurementContact.email}`} className="break-all hover:text-uch-gold transition-colors">
+                  {procurementContact.email}
+                </a>
               </li>
             </ul>
           </div>

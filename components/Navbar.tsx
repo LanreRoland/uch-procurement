@@ -6,6 +6,7 @@ import { Menu, X, ChevronDown } from "lucide-react";
 
 const navLinks = [
   { label: "Home", href: "/" },
+  { label: "Opportunities", href: "/tenders" },
   {
     label: "Procurement",
     href: "#",
@@ -47,28 +48,41 @@ export default function Navbar() {
           <nav className="hidden md:flex items-center justify-end gap-1 ml-auto mr-4">
             {navLinks.map((link) =>
               link.children ? (
-                <div key={link.label} className="relative group">
+                <div
+                  key={link.label}
+                  className="relative group"
+                  onMouseEnter={() => setDropOpen(true)}
+                  onMouseLeave={() => setDropOpen(false)}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setDropOpen(false);
+                  }}
+                >
                   <button
+                    type="button"
                     className="flex items-center gap-1 px-4 py-2 text-white text-sm font-medium
                                hover:text-uch-gold transition-colors"
-                    onMouseEnter={() => setDropOpen(true)}
-                    onMouseLeave={() => setDropOpen(false)}
+                    aria-expanded={dropOpen}
+                    aria-controls="procurement-menu"
+                    onClick={() => setDropOpen((value) => !value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setDropOpen(false);
+                    }}
                   >
                     {link.label}
                     <ChevronDown size={14} />
                   </button>
                   <div
+                    id="procurement-menu"
                     className={`absolute top-full left-0 bg-white shadow-xl rounded-md py-2 min-w-48
                                border border-gray-100 transition-all duration-150 ${
                                  dropOpen ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-1"
                                }`}
-                    onMouseEnter={() => setDropOpen(true)}
-                    onMouseLeave={() => setDropOpen(false)}
                   >
                     {link.children.map((child) => (
                       <Link
                         key={child.href}
                         href={child.href}
+                        onClick={() => setDropOpen(false)}
                         className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-uch-green-light
                                    hover:text-uch-green transition-colors"
                       >
@@ -100,9 +114,12 @@ export default function Navbar() {
 
           {/* Mobile toggle */}
           <button
+            type="button"
             className="md:hidden text-white p-2"
             onClick={() => setOpen(!open)}
             aria-label="Toggle menu"
+            aria-expanded={open}
+            aria-controls="mobile-navigation"
           >
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -111,7 +128,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden bg-uch-green-dark border-t border-white/10">
+        <div id="mobile-navigation" className="md:hidden bg-uch-green-dark border-t border-white/10">
           <div className="px-4 py-3 space-y-1">
             {navLinks.map((link) =>
               link.children ? (

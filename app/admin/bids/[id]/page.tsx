@@ -1,0 +1,26 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import AdminShell from "@/components/AdminShell";
+import { requireAdmin } from "@/lib/cms/auth";
+import { query } from "@/lib/cms/db";
+import { formatPortalDate } from "@/lib/procurement";
+import { reviewBidDocumentAction } from "@/app/admin/bids/actions";
+
+interface BidView { id: string; tender_id: string; status: string; receipt_no: string | null; submitted_at: string | null; company_name: string; cac_number: string; tender_title: string; reference_no: string; }
+interface DocumentView { id: string; original_name: string; size_bytes: number; review_status: string; review_reason: string | null; requirement_title: string; requirement_description: string; }
+
+export default async function AdminBidReviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const admin = await requireAdmin();
+  const { id } = await params;
+  const [bidResult, documentResult] = await Promise.all([
+    query<BidView>(`SELECT b.id, b.tender_id, b.status, b.receipt_no, b.submitted_at, p.company_name, p.cac_number, t.title AS tender_title, t.reference_no FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`, [id]),
+    query<DocumentView>(`SELECT d.id, d.original_name, d.size_bytes, d.review_status, d.review_reason, r.title AS requirement_title, r.description AS requirement_description FROM bid_documents d JOIN tender_requirements r ON r.id = d.requirement_id WHERE d.bid_id = $1 ORDER BY r.sort_order`, [id]),
+  ]);
+  const bid = bidResult.rows[0];
+  if (!bid) notFound();
+  return <AdminShell username={admin.username}>
+    <Link href={`/admin/tenders/${bid.tender_id}`} className="text-sm font-semibold text-uch-green hover:underline">Back to tender</Link>
+    <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between"><div><p className="eyebrow">Bid review · {bid.reference_no}</p><h1 className="mt-2 font-display text-3xl font-bold text-slate-950">{bid.company_name}</h1><p className="mt-2 text-sm text-slate-600">CAC {bid.cac_number} · {bid.receipt_no || "Draft"}{bid.submitted_at ? ` · Submitted ${formatPortalDate(bid.submitted_at)}` : ""}</p><p className="mt-1 text-sm font-medium text-slate-800">{bid.tender_title}</p></div><span className="status-pill">{bid.status.replaceAll("_", " ")}</span></div>
+    <div className="mt-8 space-y-5">{documentResult.rows.map((document, index) => <article key={document.id} className="glass-card p-6"><div className="grid gap-6 lg:grid-cols-[1fr_400px]"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">Requirement {index + 1}</p><h2 className="mt-1 text-lg font-bold text-slate-950">{document.requirement_title}</h2>{document.requirement_description && <p className="mt-1 text-sm text-slate-600">{document.requirement_description}</p>}<div className="mt-5 rounded-xl border border-slate-200 bg-white/80 p-4"><p className="font-semibold text-slate-900">{document.original_name}</p><p className="mt-1 text-xs text-slate-500">{(document.size_bytes / 1024).toFixed(1)} KB</p><Link href={`/admin/bids/${bid.id}/documents/${document.id}`} target="_blank" className="mt-3 inline-flex text-sm font-semibold text-uch-green hover:underline">Open document</Link></div>{document.review_reason && <div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-950"><strong>Review reason:</strong> {document.review_reason}</div>}</div><form action={reviewBidDocumentAction} className="rounded-xl border border-slate-200 bg-slate-50/80 p-5"><input type="hidden" name="bid_id" value={bid.id} /><input type="hidden" name="document_id" value={document.id} /><label className="form-label" htmlFor={`decision-${document.id}`}>Decision</label><select id={`decision-${document.id}`} name="decision" defaultValue={document.review_status === "pending" ? "" : document.review_status} required className="form-input"><option value="" disabled>Select decision</option><option value="approved">Approve document</option><option value="clarification_required">Request clarification</option><option value="declined">Decline document</option></select><label className="form-label mt-4" htmlFor={`reason-${document.id}`}>Reason or review note</label><textarea id={`reason-${document.id}`} name="reason" rows={4} className="form-input" defaultValue={document.review_reason || ""} placeholder="Required for clarification or decline" /><button className="btn-primary mt-4 w-full justify-center" type="submit">Save document review</button></form></div></article>)}</div>
+  </AdminShell>;
+}

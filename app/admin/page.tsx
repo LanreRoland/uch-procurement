@@ -1,102 +1,43 @@
 import Link from "next/link";
-import { AlertCircle, Eye, FileText, PlusCircle } from "lucide-react";
+import { BriefcaseBusiness, Building2, FileCheck2, FileText, PlusCircle } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { requireAdmin } from "@/lib/cms/auth";
-import { getNoticeStats, listAdminNotices } from "@/lib/cms/notices";
-import { hasDatabaseConfig } from "@/lib/cms/db";
+import { query } from "@/lib/cms/db";
+import { formatPortalDate } from "@/lib/procurement";
 
 export default async function AdminDashboard() {
-  const user = await requireAdmin();
-
-  if (!hasDatabaseConfig()) {
-    return (
-      <AdminShell username={user.username}>
-        <div className="max-w-3xl">
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
-            <div className="flex items-start gap-3">
-              <AlertCircle size={22} className="text-yellow-700 mt-0.5 shrink-0" />
-              <div>
-                <h1 className="font-display text-2xl font-bold text-gray-900 mb-2">
-                  Admin Login Is Working
-                </h1>
-                <p className="text-sm text-gray-700 leading-6">
-                  The CMS database is not connected yet. Add a PostgreSQL connection string as
-                  <span className="font-mono font-semibold"> DATABASE_URL </span>
-                  in Vercel, then run the SQL in
-                  <span className="font-mono font-semibold"> database.sql </span>
-                  to enable posting notices.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </AdminShell>
-    );
-  }
-
-  const [stats, recent] = await Promise.all([
-    getNoticeStats(),
-    listAdminNotices(5),
+  const admin = await requireAdmin();
+  const [summary, queue, recentTenders] = await Promise.all([
+    query<{ tenders: string; open_tenders: string; pending_contractors: string; submitted_bids: string }>(
+      `SELECT
+        (SELECT count(*) FROM tenders)::text AS tenders,
+        (SELECT count(*) FROM tenders WHERE status = 'open' AND deadline > now())::text AS open_tenders,
+        (SELECT count(*) FROM contractor_profiles WHERE status = 'pending_review')::text AS pending_contractors,
+        (SELECT count(*) FROM bids WHERE status IN ('submitted','under_review','clarification_required'))::text AS submitted_bids`,
+    ),
+    query<{ id: string; company_name: string; tender_title: string; status: string; receipt_no: string | null }>(
+      `SELECT b.id, p.company_name, t.title AS tender_title, b.status, b.receipt_no
+       FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id
+       WHERE b.status <> 'draft' ORDER BY b.submitted_at DESC NULLS LAST LIMIT 5`,
+    ),
+    query<{ id: string; title: string; reference_no: string; status: string; deadline: string }>(
+      "SELECT id, title, reference_no, status, deadline FROM tenders ORDER BY created_at DESC LIMIT 5",
+    ),
   ]);
+  const stats = summary.rows[0];
 
-  return (
-    <AdminShell username={user.username}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-gray-900">Content Dashboard</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Manage notices and notifications displayed on the public portal.</p>
-          </div>
-          <Link href="/admin/notices/new" className="btn-primary">
-            <PlusCircle size={16} /> New Notice
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-10">
-          {[
-            { label: "Total Notices", value: stats.total, color: "text-uch-green" },
-            { label: "Published", value: stats.published, color: "text-blue-600" },
-            { label: "Drafts", value: stats.drafts, color: "text-yellow-600" },
-          ].map((stat) => (
-            <div key={stat.label} className="card px-6 py-5">
-              <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">{stat.label}</p>
-              <p className={`text-3xl font-bold font-display ${stat.color}`}>{stat.value}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-800 text-sm">Recent Notices</h2>
-            <Link href="/admin/notices" className="text-xs text-uch-green hover:text-uch-gold transition-colors">
-              View all
-            </Link>
-          </div>
-          <div className="divide-y divide-gray-100">
-            {recent.length > 0 ? recent.map((notice) => (
-              <div key={notice.id} className="flex items-center justify-between px-6 py-3 hover:bg-gray-50">
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileText size={15} className="text-gray-400 shrink-0" />
-                  <span className="text-sm text-gray-800 truncate">{notice.title}</span>
-                  <span className={`badge text-[10px] shrink-0 ${notice.published ? "badge-notice" : "bg-gray-100 text-gray-500"}`}>
-                    {notice.published ? "Published" : "Draft"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 shrink-0 ml-4">
-                  {notice.published && (
-                    <Link href={`/notices/${notice.id}`} target="_blank" className="text-gray-400 hover:text-uch-green transition-colors">
-                      <Eye size={14} />
-                    </Link>
-                  )}
-                  <Link href={`/admin/notices/${notice.id}/edit`} className="text-xs text-uch-green hover:text-uch-gold transition-colors font-medium">
-                    Edit
-                  </Link>
-                </div>
-              </div>
-            )) : (
-              <div className="px-6 py-8 text-center text-sm text-gray-400">No notices yet.</div>
-            )}
-          </div>
-        </div>
-    </AdminShell>
-  );
+  return <AdminShell username={admin.username}>
+    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="eyebrow">Procurement control centre</p><h1 className="mt-2 font-display text-3xl font-bold text-slate-950">Administrator dashboard</h1><p className="mt-1 text-base text-slate-600">Review activity and continue the next procurement task.</p></div><Link href="/admin/tenders/new" className="btn-primary"><PlusCircle size={17} /> Create opportunity</Link></div>
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{[
+      { label: "All opportunities", value: stats.tenders, icon: BriefcaseBusiness, href: "/admin/tenders" },
+      { label: "Open tenders", value: stats.open_tenders, icon: FileText, href: "/admin/tenders" },
+      { label: "Contractors awaiting review", value: stats.pending_contractors, icon: Building2, href: "/admin/contractors" },
+      { label: "Bids in review", value: stats.submitted_bids, icon: FileCheck2, href: "/admin/tenders" },
+    ].map(({ label, value, icon: Icon, href }) => <Link key={label} href={href} className="glass-card p-6 transition hover:border-uch-green/30"><Icon size={21} className="text-uch-green" /><p className="mt-4 text-3xl font-bold text-slate-950">{value}</p><p className="mt-1 text-sm font-medium text-slate-600">{label}</p></Link>)}</div>
+    <div className="mt-8 grid gap-7 lg:grid-cols-2">
+      <section className="glass-card overflow-hidden"><div className="flex items-center justify-between border-b border-slate-200 px-6 py-5"><div><h2 className="font-bold text-slate-950">Recent opportunities</h2><p className="mt-1 text-sm text-slate-500">Latest tender activity</p></div><Link href="/admin/tenders" className="text-sm font-semibold text-uch-green hover:underline">View all</Link></div><div className="divide-y divide-slate-200">{recentTenders.rows.length ? recentTenders.rows.map((tender) => <Link key={tender.id} href={`/admin/tenders/${tender.id}`} className="block p-5 hover:bg-white/70"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{tender.title}</p><span className="status-pill">{tender.status}</span></div><p className="mt-2 text-sm text-slate-500">{tender.reference_no} · Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <p className="p-8 text-sm text-slate-500">No opportunity has been created.</p>}</div></section>
+      <section className="glass-card overflow-hidden"><div className="flex items-center justify-between border-b border-slate-200 px-6 py-5"><div><h2 className="font-bold text-slate-950">Bid review queue</h2><p className="mt-1 text-sm text-slate-500">Submitted bids requiring attention</p></div></div><div className="divide-y divide-slate-200">{queue.rows.length ? queue.rows.map((bid) => <Link key={bid.id} href={`/admin/bids/${bid.id}`} className="block p-5 hover:bg-white/70"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{bid.company_name}</p><span className="status-pill">{bid.status.replaceAll("_", " ")}</span></div><p className="mt-2 text-sm text-slate-500">{bid.tender_title} · {bid.receipt_no || "No receipt"}</p></Link>) : <p className="p-8 text-sm text-slate-500">No submitted bid is awaiting review.</p>}</div></section>
+    </div>
+    <div className="mt-8"><Link href="/admin/notices" className="text-sm font-semibold text-uch-green hover:underline">Manage public notices and awards</Link></div>
+  </AdminShell>;
 }

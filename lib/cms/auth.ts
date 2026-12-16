@@ -88,7 +88,11 @@ export async function getAdminSession() {
   }
 
   const age = Date.now() - Number(issuedAt);
-  if (!Number.isFinite(age) || age > maxAge * 1000) {
+  if (!Number.isFinite(age) || age < 0 || age > maxAge * 1000) {
+    return null;
+  }
+
+  if (!safeEqual(username, getAdminUsername())) {
     return null;
   }
 

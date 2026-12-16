@@ -33,3 +33,188 @@ CREATE TRIGGER notices_set_updated_at
 BEFORE UPDATE ON notices
 FOR EACH ROW
 EXECUTE FUNCTION set_notices_updated_at();
+
+CREATE TABLE IF NOT EXISTS contractor_accounts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_login_at TIMESTAMPTZ
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS contractor_accounts_email_unique
+  ON contractor_accounts (lower(email));
+
+CREATE TABLE IF NOT EXISTS contractor_password_resets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contractor_password_resets_user
+  ON contractor_password_resets (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS contractor_profiles (
+  user_id UUID PRIMARY KEY REFERENCES contractor_accounts(id) ON DELETE CASCADE,
+  company_name TEXT NOT NULL,
+  cac_number TEXT NOT NULL,
+  contact_name TEXT NOT NULL,
+  contact_email TEXT NOT NULL,
+  contact_phone TEXT NOT NULL,
+  registered_address TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft'
+    CHECK (status IN ('draft', 'pending_review', 'approved', 'correction_required', 'declined')),
+  review_reason TEXT,
+  submitted_at TIMESTAMPTZ,
+  reviewed_at TIMESTAMPTZ,
+  reviewed_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS contractor_profiles_cac_unique
+  ON contractor_profiles (upper(cac_number));
+
+CREATE INDEX IF NOT EXISTS contractor_profiles_status_updated
+  ON contractor_profiles (status, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS contractor_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE CASCADE,
+  document_type TEXT NOT NULL CHECK (document_type = 'cac_certificate'),
+  storage_path TEXT NOT NULL,
+  original_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 5242880),
+  sha256 TEXT NOT NULL,
+  content BYTEA NOT NULL,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, document_type)
+);
+
+CREATE TABLE IF NOT EXISTS contractor_audit_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL,
+  actor_type TEXT NOT NULL CHECK (actor_type IN ('contractor', 'administrator')),
+  detail TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS contractor_audit_events_user_created
+  ON contractor_audit_events (user_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS contractor_profiles_set_updated_at ON contractor_profiles;
+
+CREATE TRIGGER contractor_profiles_set_updated_at
+BEFORE UPDATE ON contractor_profiles
+FOR EACH ROW
+EXECUTE FUNCTION set_notices_updated_at();
+
+CREATE TABLE IF NOT EXISTS tenders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reference_no TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  department TEXT NOT NULL DEFAULT 'Procurement Department',
+  summary TEXT NOT NULL,
+  description TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft'
+    CHECK (status IN ('draft', 'open', 'closed', 'awarded', 'cancelled')),
+  opens_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deadline TIMESTAMPTZ NOT NULL,
+  contact_email TEXT,
+  created_by TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_tenders_public
+  ON tenders (status, deadline, opens_at);
+
+CREATE TABLE IF NOT EXISTS tender_requirements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tender_id UUID NOT NULL REFERENCES tenders(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  required BOOLEAN NOT NULL DEFAULT true,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tender_requirements_order
+  ON tender_requirements (tender_id, sort_order, created_at);
+
+CREATE TABLE IF NOT EXISTS tender_addenda (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tender_id UUID NOT NULL REFERENCES tenders(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  published_by TEXT NOT NULL,
+  published_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tender_addenda_published
+  ON tender_addenda (tender_id, published_at DESC);
+
+CREATE TABLE IF NOT EXISTS bids (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tender_id UUID NOT NULL REFERENCES tenders(id) ON DELETE RESTRICT,
+  contractor_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE RESTRICT,
+  status TEXT NOT NULL DEFAULT 'draft'
+    CHECK (status IN ('draft', 'submitted', 'under_review', 'clarification_required', 'accepted', 'declined')),
+  receipt_no TEXT UNIQUE,
+  submitted_at TIMESTAMPTZ,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (tender_id, contractor_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_bids_queue
+  ON bids (status, submitted_at DESC);
+
+CREATE TABLE IF NOT EXISTS bid_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bid_id UUID NOT NULL REFERENCES bids(id) ON DELETE CASCADE,
+  requirement_id UUID NOT NULL REFERENCES tender_requirements(id) ON DELETE RESTRICT,
+  original_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 5242880),
+  sha256 TEXT NOT NULL,
+  content BYTEA NOT NULL,
+  review_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (review_status IN ('pending', 'approved', 'declined', 'clarification_required')),
+  review_reason TEXT,
+  reviewed_at TIMESTAMPTZ,
+  reviewed_by TEXT,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (bid_id, requirement_id)
+);
+
+CREATE TABLE IF NOT EXISTS procurement_audit_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_type TEXT NOT NULL CHECK (actor_type IN ('contractor', 'administrator', 'system')),
+  actor_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id UUID NOT NULL,
+  detail TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_procurement_audit_entity
+  ON procurement_audit_events (entity_type, entity_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS tenders_set_updated_at ON tenders;
+CREATE TRIGGER tenders_set_updated_at BEFORE UPDATE ON tenders
+FOR EACH ROW EXECUTE FUNCTION set_notices_updated_at();
+
+DROP TRIGGER IF EXISTS bids_set_updated_at ON bids;
+CREATE TRIGGER bids_set_updated_at BEFORE UPDATE ON bids
+FOR EACH ROW EXECUTE FUNCTION set_notices_updated_at();

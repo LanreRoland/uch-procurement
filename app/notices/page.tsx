@@ -5,6 +5,7 @@ import { FileText } from "lucide-react";
 import type { NoticeType } from "@/components/NoticeCard";
 import { listPublishedNotices } from "@/lib/cms/notices";
 import { hasDatabaseConfig } from "@/lib/cms/db";
+import type { Notice } from "@/lib/cms/types";
 
 const typeLabels: Record<string, string> = {
   tender: "Tender Notices",
@@ -26,8 +27,8 @@ export default async function NoticesPage({
   const typeFilter = params.type as NoticeType | undefined;
   const validType = typeFilter && Object.keys(typeLabels).includes(typeFilter) ? typeFilter : undefined;
 
-  let notices = null;
-  let error = null;
+  let notices: Notice[] = [];
+  let hasError = false;
 
   try {
     notices = hasDatabaseConfig()
@@ -35,7 +36,7 @@ export default async function NoticesPage({
       : [];
   } catch (err) {
     console.error("Error fetching notices:", err);
-    error = err instanceof Error ? err.message : "Unknown error";
+    hasError = true;
   }
 
   const activeLabel = validType ? typeLabels[validType] : "All Notices";
@@ -80,10 +81,10 @@ export default async function NoticesPage({
       </div>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {error ? (
+        {hasError ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-red-800">
             <p className="font-semibold">Error loading notices</p>
-            <p className="text-sm mt-1">{error}</p>
+            <p className="text-sm mt-1">Please try again shortly. If the problem continues, contact the Procurement Department.</p>
           </div>
         ) : notices && notices.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

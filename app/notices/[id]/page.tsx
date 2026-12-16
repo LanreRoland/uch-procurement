@@ -1,7 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { notFound } from "next/navigation";
-import { Calendar, FileText, ArrowLeft } from "lucide-react";
+import { Calendar, FileText } from "lucide-react";
 import Link from "next/link";
 import type { NoticeType } from "@/components/NoticeCard";
 import { getPublishedNotice } from "@/lib/cms/notices";
@@ -31,13 +31,18 @@ export default async function NoticeDetailPage({
   if (!notice) notFound();
 
   const type = notice.type as NoticeType;
+  const deadline = notice.deadline ? new Date(notice.deadline) : null;
+  const deadlineEnd = notice.deadline
+    ? new Date(`${notice.deadline.slice(0, 10)}T23:59:59+01:00`)
+    : null;
+  const isClosed = Boolean(deadlineEnd && deadlineEnd.getTime() < Date.now());
 
   return (
     <>
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Link href="/notices" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-uch-green mb-8 transition-colors">
-          <ArrowLeft size={14} /> Back to Notices
+          Back to Notices
         </Link>
 
         <article className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
@@ -63,10 +68,10 @@ export default async function NoticeDetailPage({
                 day: "numeric",
               })}
             </span>
-            {notice.deadline && (
-              <span className="flex items-center gap-1.5 text-red-600 font-medium">
+            {deadline && (
+              <span className={`flex items-center gap-1.5 font-medium ${isClosed ? "text-gray-600" : "text-red-600"}`}>
                 <Calendar size={14} />
-                Submission Deadline: {new Date(notice.deadline).toLocaleDateString("en-NG", {
+                {isClosed ? "Submission Closed" : "Submission Deadline"}: {deadline.toLocaleDateString("en-NG", {
                   year: "numeric",
                   month: "long",
                   day: "numeric",

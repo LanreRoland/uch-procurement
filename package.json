@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint app components lib proxy.ts next.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

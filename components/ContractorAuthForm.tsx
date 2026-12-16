@@ -48,6 +48,7 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
         {mode === "register" && (
           <p className="mt-1.5 text-xs leading-5 text-gray-500">Use 12 or more characters with uppercase, lowercase, a number, and a symbol. Longer passphrases are welcome.</p>
         )}
+        {mode === "login" && <p className="mt-2 text-right text-sm"><Link href="/contractor/password/forgot" className="font-semibold text-uch-green hover:underline">Forgot password?</Link></p>}
       </div>
       {mode === "register" && (
         <div>

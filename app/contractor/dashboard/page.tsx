@@ -1,9 +1,11 @@
-import { redirect } from "next/navigation";
-import { CheckCircle2, Clock3, FileClock, LogOut, ShieldAlert, XCircle } from "lucide-react";
+import Link from "next/link";
+import { BriefcaseBusiness, CheckCircle2, Clock3, FileClock, LogOut, ShieldAlert, XCircle } from "lucide-react";
 import ContractorRegistrationForm from "@/components/ContractorRegistrationForm";
 import { logoutContractorAction } from "@/app/contractor/actions";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { query } from "@/lib/cms/db";
+import { requireContractor } from "@/lib/contractors/auth";
 import type { ContractorAuditEvent, ContractorDocument, ContractorProfile } from "@/lib/contractors/types";
+import { formatPortalDate } from "@/lib/procurement";
 
 const statusView = {
   draft: { label: "Draft", description: "Complete your company profile and upload the CAC document.", icon: FileClock, color: "text-gray-700 bg-gray-100" },
@@ -14,23 +16,43 @@ const statusView = {
 } as const;
 
 export default async function ContractorDashboardPage() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/contractor/login");
-
-  const [{ data: profile }, { data: document }, { data: events }] = await Promise.all([
-    supabase.from("contractor_profiles").select("*").eq("user_id", user.id).maybeSingle<ContractorProfile>(),
-    supabase.from("contractor_documents").select("*").eq("user_id", user.id).eq("document_type", "cac_certificate").maybeSingle<ContractorDocument>(),
-    supabase.from("contractor_audit_events").select("id,event_type,actor_type,detail,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20).returns<ContractorAuditEvent[]>(),
+  const account = await requireContractor();
+  const [profileResult, documentResult, eventsResult, tendersResult, bidsResult] = await Promise.all([
+    query<ContractorProfile>("SELECT * FROM contractor_profiles WHERE user_id = $1 LIMIT 1", [account.id]),
+    query<ContractorDocument>(
+      `SELECT id, user_id, document_type, storage_path, original_name, mime_type, size_bytes, sha256, uploaded_at
+       FROM contractor_documents WHERE user_id = $1 AND document_type = 'cac_certificate' LIMIT 1`,
+      [account.id],
+    ),
+    query<ContractorAuditEvent>(
+      `SELECT id, event_type, actor_type, detail, created_at
+       FROM contractor_audit_events WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`,
+      [account.id],
+    ),
+    query<{ id: string; reference_no: string; title: string; category: string; deadline: string }>(
+      `SELECT id, reference_no, title, category, deadline FROM tenders
+       WHERE status = 'open' AND published_at IS NOT NULL AND opens_at <= now() AND deadline > now()
+       ORDER BY deadline ASC LIMIT 6`,
+    ),
+    query<{ id: string; status: string; receipt_no: string | null; title: string; reference_no: string; deadline: string }>(
+      `SELECT b.id, b.status, b.receipt_no, t.title, t.reference_no, t.deadline
+       FROM bids b JOIN tenders t ON t.id = b.tender_id
+       WHERE b.contractor_id = $1 ORDER BY b.updated_at DESC`, [account.id],
+    ),
   ]);
+  const profile = profileResult.rows[0] ?? null;
+  const document = documentResult.rows[0] ?? null;
+  const events = eventsResult.rows;
+  const openTenders = tendersResult.rows;
+  const bids = bidsResult.rows;
 
   const status = profile?.status ?? "draft";
   const view = statusView[status];
   const StatusIcon = view.icon;
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <header className="border-b border-white/10 bg-uch-green text-white">
+    <main className="portal-shell min-h-screen">
+      <header className="portal-topbar text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div><p className="font-display font-bold">UCH Procurement</p><p className="text-[10px] uppercase tracking-[0.2em] text-white/60">Contractor portal</p></div>
           <form action={logoutContractorAction}><button className="flex items-center gap-2 text-sm text-white/75 hover:text-white"><LogOut size={16} /> Sign out</button></form>
@@ -38,12 +60,19 @@ export default async function ContractorDashboardPage() {
       </header>
       <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6">
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="text-sm text-gray-500">Signed in as {user.email}</p><h1 className="mt-1 font-display text-3xl font-bold text-gray-900">Company verification</h1></div>
+          <div><p className="text-sm text-gray-500">Signed in as {account.email}</p><h1 className="mt-1 font-display text-3xl font-bold text-gray-900">Company verification</h1></div>
           <div className={`inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-semibold ${view.color}`}><StatusIcon size={17} /> {view.label}</div>
         </div>
-        <div className="mb-7 rounded-xl border border-gray-200 bg-white p-5 shadow-sm"><p className="text-sm leading-6 text-gray-700">{view.description}</p></div>
+        <div className="glass-card mb-7 p-5"><p className="text-sm leading-6 text-gray-700">{view.description}</p></div>
 
-        <ContractorRegistrationForm profile={profile ?? null} document={document ?? null} accountEmail={user.email || ""} />
+        {profile?.status === "approved" && <>
+          <section className="mb-7 grid gap-7 lg:grid-cols-2">
+            <div className="glass-card p-6"><div className="flex items-center gap-3"><BriefcaseBusiness className="text-uch-green" /><div><h2 className="text-lg font-bold text-slate-950">Open opportunities</h2><p className="text-sm text-slate-600">Tenders currently accepting submissions</p></div></div><div className="mt-5 space-y-3">{openTenders.length ? openTenders.map((tender) => <Link key={tender.id} href={`/tenders/${tender.id}`} className="block rounded-xl border border-slate-200 bg-white/75 p-4 hover:border-uch-green/40"><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{tender.reference_no} · {tender.category}</p><p className="mt-1 font-semibold text-slate-950">{tender.title}</p><p className="mt-2 text-xs text-slate-500">Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No open opportunities right now.</p>}</div><Link href="/tenders" className="btn-secondary mt-5">Browse all opportunities</Link></div>
+            <div className="glass-card p-6"><h2 className="text-lg font-bold text-slate-950">My bids</h2><p className="mt-1 text-sm text-slate-600">Drafts, submissions, and review feedback</p><div className="mt-5 space-y-3">{bids.length ? bids.map((bid) => <Link key={bid.id} href={`/contractor/bids/${bid.id}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white/75 p-4 hover:border-uch-green/40"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{bid.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{bid.title}</p><p className="mt-2 text-xs text-slate-500">{bid.receipt_no || "Not submitted"}</p></div><span className="status-pill shrink-0">{bid.status.replaceAll("_", " ")}</span></Link>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You have not started a bid yet.</p>}</div></div>
+          </section>
+        </>}
+
+        {profile?.status !== "approved" && <ContractorRegistrationForm profile={profile} document={document} accountEmail={account.email} />}
 
         {profile && events && events.length > 0 && (
           <section className="card mt-7 p-6 sm:p-8">
