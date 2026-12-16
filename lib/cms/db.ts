@@ -14,11 +14,12 @@ export function getPool() {
   }
 
   if (!pool) {
+    const isLocal = connectionString.includes("localhost") || connectionString.includes("127.0.0.1");
+    const secureConnectionString = new URL(connectionString);
+    if (!isLocal) secureConnectionString.searchParams.set("sslmode", "verify-full");
     pool = new Pool({
-      connectionString,
-      ssl: connectionString.includes("localhost")
-        ? false
-        : { rejectUnauthorized: false },
+      connectionString: secureConnectionString.toString(),
+      ssl: isLocal ? false : undefined,
       // Fail fast when the remote database is unreachable so public pages can
       // render their empty-state content instead of hanging for a minute.
       connectionTimeoutMillis: 5_000,

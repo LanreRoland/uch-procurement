@@ -11,7 +11,10 @@ for (const line of envText.split(/\r?\n/)) {
 const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 if (!connectionString) throw new Error("DATABASE_URL or POSTGRES_URL is required.");
 const sql = await fs.readFile("database.sql", "utf8");
-const client = new pg.Client({ connectionString, ssl: connectionString.includes("localhost") ? false : { rejectUnauthorized: false } });
+const isLocal = connectionString.includes("localhost") || connectionString.includes("127.0.0.1");
+const secureConnectionString = new URL(connectionString);
+if (!isLocal) secureConnectionString.searchParams.set("sslmode", "verify-full");
+const client = new pg.Client({ connectionString: secureConnectionString.toString(), ssl: isLocal ? false : undefined });
 await client.connect();
 try {
   await client.query(sql);
