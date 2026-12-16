@@ -77,4 +77,12 @@
   .section-sub {
     @apply text-sm text-gray-500 uppercase tracking-widest mb-8;
   }
+
+  .home-link-light {
+    @apply inline-flex items-center gap-2 rounded-full border border-uch-green/15 bg-white/90 px-4 py-2.5 text-sm font-bold text-uch-green shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:border-uch-green/30 hover:bg-uch-green hover:text-white hover:shadow-md;
+  }
+
+  .home-link-dark {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-uch-green hover:shadow-md;
+  }
 }

@@ -13,7 +13,7 @@ export default function AdminLoginPage() {
   return (
     <div className="portal-shell flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <Link href="/" className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-uch-green hover:underline"><Home size={16} /> Home</Link>
+        <Link href="/" className="home-link-light mb-7"><Home size={16} aria-hidden="true" /> Home page</Link>
         <div className="glass-card overflow-hidden shadow-2xl">
           <div className="page-hero flex flex-col items-center px-8 pb-6 pt-8">
             <Image
