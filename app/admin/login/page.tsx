@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useActionState, useState } from "react";
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Home, Loader2, LogIn } from "lucide-react";
 import { loginAdminAction } from "@/app/admin/actions";
 
 export default function AdminLoginPage() {
@@ -12,6 +13,7 @@ export default function AdminLoginPage() {
   return (
     <div className="portal-shell flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
+        <Link href="/" className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-uch-green hover:underline"><Home size={16} /> Home</Link>
         <div className="glass-card overflow-hidden shadow-2xl">
           <div className="page-hero flex flex-col items-center px-8 pb-6 pt-8">
             <Image

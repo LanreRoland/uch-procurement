@@ -1,9 +1,7 @@
 import { clearAdminSession } from "@/lib/cms/auth";
 import { NextResponse } from "next/server";
 
-export async function POST() {
+export async function POST(request: Request) {
   await clearAdminSession();
-  return NextResponse.redirect(
-    new URL("/admin/login", process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000")
-  );
+  return NextResponse.redirect(new URL("/", request.url), 303);
 }

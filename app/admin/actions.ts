@@ -27,5 +27,5 @@ export async function loginAdminAction(_state: { error?: string } | null, formDa
 
 export async function logoutAdminAction() {
   await clearAdminSession();
-  redirect("/admin/login");
+  redirect("/");
 }
