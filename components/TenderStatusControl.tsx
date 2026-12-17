@@ -24,6 +24,6 @@ export default function TenderStatusControl({ tenderId, initialStatus }: { tende
         {(Object.entries(statuses) as Array<[Status, (typeof statuses)[Status]]>).map(([value, option]) => <option key={value} value={value} style={{ color: option.option }}>{option.label}</option>)}
       </select>
     </div>
-    <button className="btn-secondary" type="submit">Update status</button>
+    <button className="btn-primary" type="submit">Update status</button>
   </form>;
 }
