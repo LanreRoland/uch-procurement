@@ -1,6 +1,6 @@
 import { getPool, query } from "@/lib/cms/db";
 import type { ContractorDocument, ContractorProfile, ContractorStatus } from "@/lib/contractors/types";
-import { sendRegistrationDecisionEmail } from "@/lib/email/resend";
+import { sendRegistrationDecisionEmail } from "@/lib/email/brevo";
 
 export interface ContractorRegistrationSummary extends ContractorProfile {
   document_count: number;

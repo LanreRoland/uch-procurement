@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getPool, query } from "@/lib/cms/db";
 import { requireContractor } from "@/lib/contractors/auth";
 import { validateUpload } from "@/lib/upload";
-import { sendBidAdminAlert, sendBidSubmittedEmail } from "@/lib/email/resend";
+import { sendBidAdminAlert, sendBidSubmittedEmail } from "@/lib/email/brevo";
 
 export async function startBidAction(formData: FormData) {
   const account = await requireContractor();

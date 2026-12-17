@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPool } from "@/lib/cms/db";
 import { requireAdmin } from "@/lib/cms/auth";
-import { sendBidReviewEmail } from "@/lib/email/resend";
+import { sendBidReviewEmail } from "@/lib/email/brevo";
 
 export async function reviewBidDocumentAction(formData: FormData) {
   const admin = await requireAdmin();

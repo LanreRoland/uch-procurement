@@ -13,7 +13,7 @@ import {
 } from "@/lib/contractors/auth";
 import type { ContractorActionState } from "@/lib/contractors/types";
 import { validateAccountEmail, validatePassword, validateRegistrationForm } from "@/lib/contractors/validation";
-import { sendProcurementReviewAlert, sendRegistrationSubmittedEmail } from "@/lib/email/resend";
+import { sendAccountCreatedEmail, sendProcurementReviewAlert, sendRegistrationSubmittedEmail } from "@/lib/email/brevo";
 import { RateLimitError, clearAuthRateLimit, enforceAuthRateLimit, rateLimitMessage } from "@/lib/security/rate-limit";
 import { validateUpload } from "@/lib/upload";
 
@@ -55,6 +55,7 @@ export async function signUpContractorAction(
     await enforceAuthRateLimit({ action: "contractor-signup", identifier: email, maximumAttempts: 4, windowSeconds: 60 * 60, blockSeconds: 60 * 60 });
     const account = await createContractorAccount(email, password);
     await createContractorSession(account);
+    await sendAccountCreatedEmail({ to: account.email });
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof RateLimitError) return { error: rateLimitMessage(error) };

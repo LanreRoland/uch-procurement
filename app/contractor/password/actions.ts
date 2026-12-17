@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getPool, query } from "@/lib/cms/db";
 import { createPasswordCredential } from "@/lib/contractors/auth";
 import { validateAccountEmail, validatePassword } from "@/lib/contractors/validation";
-import { sendPasswordResetEmail } from "@/lib/email/resend";
+import { sendPasswordResetEmail } from "@/lib/email/brevo";
 import { enforceAuthRateLimit } from "@/lib/security/rate-limit";
 
 type State = { error?: string; success?: string } | null;
