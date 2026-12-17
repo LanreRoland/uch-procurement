@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/cms/auth";
 import { hasDatabaseConfig } from "@/lib/cms/db";
+import UCHLogo from "@/components/UCHLogo";
 
 export default async function DiagnosticsPage() {
   await requireAdmin();
@@ -12,6 +13,7 @@ export default async function DiagnosticsPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-10">
       <div className="max-w-3xl mx-auto bg-white border border-gray-200 rounded-lg p-8">
+        <div className="mb-7"><UCHLogo href="/admin" className="h-14" priority /></div>
         <h1 className="font-display text-2xl font-bold text-gray-900 mb-2">
           CMS Diagnostics
         </h1>

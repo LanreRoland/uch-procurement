@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { deleteNoticeAction } from "@/app/admin/notices/actions";
+import UCHLogo from "@/components/UCHLogo";
 
 export default function DeleteNoticeClient({ id, title }: { id: string; title: string }) {
   const [state, formAction, pending] = useActionState(deleteNoticeAction, null);
@@ -11,6 +12,7 @@ export default function DeleteNoticeClient({ id, title }: { id: string; title: s
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="max-w-md w-full card p-8 text-center">
+        <div className="mb-6 flex justify-center"><UCHLogo href="/admin" className="h-14" priority /></div>
         <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <Trash2 size={24} className="text-red-600" />
         </div>

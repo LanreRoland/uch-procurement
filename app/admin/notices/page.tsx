@@ -3,6 +3,7 @@ import { Download, Eye, Home, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import type { NoticeType } from "@/components/NoticeCard";
 import { requireAdmin } from "@/lib/cms/auth";
 import { listAdminNotices } from "@/lib/cms/notices";
+import UCHLogo from "@/components/UCHLogo";
 
 const typeBadge: Record<NoticeType, string> = {
   tender: "badge-tender",
@@ -29,9 +30,7 @@ export default async function AdminNoticesListPage() {
       <header className="bg-uch-green text-white shadow">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/admin" className="text-white/70 hover:text-white transition-colors">
-            </Link>
-            <span className="font-display font-bold text-sm">UCH Procurement</span>
+            <UCHLogo href="/admin" className="h-10" />
             <span className="text-white/40 text-xs">| Admin CMS</span>
           </div>
           <div className="flex items-center gap-2">

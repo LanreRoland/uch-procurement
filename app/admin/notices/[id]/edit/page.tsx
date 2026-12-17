@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import NoticeForm from "@/components/NoticeForm";
-import Link from "next/link";
 import { requireAdmin } from "@/lib/cms/auth";
 import { getAdminNotice } from "@/lib/cms/notices";
+import UCHLogo from "@/components/UCHLogo";
 
 export default async function EditNoticePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -15,9 +15,7 @@ export default async function EditNoticePage({ params }: { params: Promise<{ id:
     <div className="min-h-screen bg-gray-50">
       <header className="bg-uch-green text-white shadow">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center gap-3">
-          <Link href="/admin/notices" className="text-white/70 hover:text-white transition-colors">
-          </Link>
-          <span className="font-display font-bold text-sm">UCH Procurement</span>
+          <UCHLogo href="/admin/notices" className="h-10" />
           <span className="text-white/40 text-xs">| Edit Notice</span>
         </div>
       </header>

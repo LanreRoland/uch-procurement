@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { BriefcaseBusiness, FileText, Home, LogOut, Users } from "lucide-react";
+import UCHLogo from "@/components/UCHLogo";
 
 export default function AdminShell({ username, children }: { username: string; children: React.ReactNode }) {
   return (
     <div className="portal-shell min-h-screen">
       <header className="portal-topbar text-white">
         <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3"><Link href="/admin" className="font-display text-sm font-bold">UCH Procurement</Link><span className="text-white/40">|</span><span className="text-xs uppercase tracking-widest text-white/60">Admin</span></div>
+          <div className="flex items-center gap-3"><UCHLogo href="/admin" className="h-10" /><span className="text-white/40">|</span><span className="text-xs uppercase tracking-widest text-white/60">Admin</span></div>
           <nav className="flex items-center gap-1 text-xs">
             <Link href="/" className="home-link-dark"><Home size={14} aria-hidden="true" /> Home</Link>
             <Link href="/admin/notices" className="flex items-center gap-1.5 rounded px-3 py-2 text-white/75 hover:bg-white/10 hover:text-white"><FileText size={14} /> Notices</Link>

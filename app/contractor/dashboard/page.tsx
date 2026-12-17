@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BriefcaseBusiness, CheckCircle2, Clock3, FileClock, Home, LogOut, ShieldAlert, XCircle } from "lucide-react";
 import ContractorRegistrationForm from "@/components/ContractorRegistrationForm";
+import UCHLogo from "@/components/UCHLogo";
 import { logoutContractorAction } from "@/app/contractor/actions";
 import { query } from "@/lib/cms/db";
 import { requireContractor } from "@/lib/contractors/auth";
@@ -55,7 +56,7 @@ export default async function ContractorDashboardPage({ searchParams }: { search
     <main className="portal-shell min-h-screen">
       <header className="portal-topbar text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div><p className="font-display font-bold">UCH Procurement</p><p className="text-[10px] uppercase tracking-[0.2em] text-white/60">Contractor portal</p></div>
+          <div className="flex items-center gap-3"><UCHLogo href="/contractor/dashboard" className="h-11" /><span className="hidden text-[10px] uppercase tracking-[0.2em] text-white/60 sm:inline">Contractor portal</span></div>
           <div className="flex items-center gap-3"><Link href="/" className="home-link-dark"><Home size={15} aria-hidden="true" /> Home</Link><form action={logoutContractorAction}><button className="flex items-center gap-2 text-sm text-white/75 hover:text-white"><LogOut size={16} /> Sign out</button></form></div>
         </div>
       </header>
