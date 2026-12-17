@@ -1,7 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { notFound } from "next/navigation";
-import { Calendar, FileText } from "lucide-react";
+import { CircleCheck, CircleX, Download, FileText } from "lucide-react";
 import Link from "next/link";
 import type { NoticeType } from "@/components/NoticeCard";
 import { getPublishedNotice } from "@/lib/cms/notices";
@@ -43,11 +43,9 @@ export default async function NoticeDetailPage({
     <>
       <Navbar />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <Link href="/notices" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-uch-green mb-8 transition-colors">
-          Back to Notices
-        </Link>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><Link href="/notices" className="inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-uch-green">Back to Notices</Link><Link href={`/notices/${notice.id}/export`} className="btn-secondary"><Download size={16} /> Download official PDF</Link></div>
 
-        <article className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
+        <article className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <span className={typeBadge[type]}>{typeLabel[type]}</span>
             {notice.ref_no && (
@@ -71,9 +69,9 @@ export default async function NoticeDetailPage({
               })}
             </span>
             {deadline && (
-              <span className={`flex items-center gap-1.5 font-medium ${isClosed ? "text-gray-600" : "text-red-600"}`}>
-                <Calendar size={14} />
-                {isClosed ? "Submission Closed" : "Submission Deadline"}: {deadline.toLocaleDateString("en-NG", {
+              <span className={`flex items-center gap-1.5 rounded-lg px-3 py-2 font-bold ${isClosed ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
+                {isClosed ? <CircleX size={15} /> : <CircleCheck size={15} />}
+                {isClosed ? "Closed" : "Open until"}: {deadline.toLocaleDateString("en-NG", {
                   year: "numeric",
                   month: "long",
                   day: "numeric",

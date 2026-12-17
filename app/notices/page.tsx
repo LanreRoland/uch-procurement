@@ -52,25 +52,26 @@ export default async function NoticesPage({
   return (
     <>
       <Navbar />
-      <div className="bg-uch-green/5 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">Procurement</p>
-          <h1 className="font-display text-3xl font-bold text-uch-green">{activeLabel}</h1>
+      <div className="page-hero border-b border-emerald-950/20 text-white">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-amber-300">Official publication desk</p>
+          <h1 className="font-display text-4xl font-bold">{activeLabel}</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">Public procurement notices, tender announcements, contract awards, and official adverts from University College Hospital, Ibadan.</p>
         </div>
       </div>
 
-      <div className="border-b border-gray-200 bg-white sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto">
+      <div className="sticky top-16 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8">
           {tabs.map((tab) => {
             const isActive = tab.href === "/notices" ? !validType : tab.href.includes(validType ?? "___");
             return (
               <a
                 key={tab.href}
                 href={tab.href}
-                className={`px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                   isActive
-                    ? "border-uch-green text-uch-green"
-                    : "border-transparent text-gray-500 hover:text-uch-green"
+                    ? "bg-uch-green text-white shadow-sm"
+                    : "bg-slate-100 text-slate-600 hover:bg-uch-green-light hover:text-uch-green"
                 }`}
               >
                 {tab.label}
@@ -80,14 +81,14 @@ export default async function NoticesPage({
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         {hasError ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-red-800">
             <p className="font-semibold">Error loading notices</p>
             <p className="text-sm mt-1">Please try again shortly. If the problem continues, contact the Procurement Department.</p>
           </div>
         ) : notices && notices.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {notices.map((notice) => (
               <NoticeCard key={notice.id} notice={notice} />
             ))}

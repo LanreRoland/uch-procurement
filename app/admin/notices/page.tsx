@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, Home, Pencil, PlusCircle, Trash2 } from "lucide-react";
+import { Download, Eye, Home, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import type { NoticeType } from "@/components/NoticeCard";
 import { requireAdmin } from "@/lib/cms/auth";
 import { listAdminNotices } from "@/lib/cms/notices";
@@ -10,6 +10,15 @@ const typeBadge: Record<NoticeType, string> = {
   award: "badge-award",
   advert: "badge-advert",
 };
+
+function publicationState(notice: { published: boolean; deadline: string | null }) {
+  if (!notice.published) return { label: "Draft", style: "bg-amber-100 text-amber-900" };
+  if (!notice.deadline) return { label: "Published", style: "bg-blue-100 text-blue-800" };
+  const deadlineEnd = new Date(`${notice.deadline.slice(0, 10)}T23:59:59+01:00`).getTime();
+  return deadlineEnd < Date.now()
+    ? { label: "Closed", style: "bg-red-100 text-red-800" }
+    : { label: "Open", style: "bg-green-100 text-green-800" };
+}
 
 export default async function AdminNoticesListPage() {
   await requireAdmin();
@@ -55,7 +64,9 @@ export default async function AdminNoticesListPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {notices.length > 0 ? notices.map((notice) => (
+              {notices.length > 0 ? notices.map((notice) => {
+                const state = publicationState(notice);
+                return (
                 <tr key={notice.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-5 py-3 font-medium text-gray-900 max-w-xs truncate">{notice.title}</td>
                   <td className="px-5 py-3 hidden sm:table-cell">
@@ -66,16 +77,14 @@ export default async function AdminNoticesListPage() {
                     {new Date(notice.created_at).toLocaleDateString("en-NG")}
                   </td>
                   <td className="px-5 py-3">
-                    <span className={`badge text-[10px] ${notice.published ? "badge-notice" : "bg-gray-100 text-gray-500"}`}>
-                      {notice.published ? "Published" : "Draft"}
+                    <span className={`badge text-[10px] ${state.style}`}>
+                      {state.label}
                     </span>
                   </td>
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3 justify-end">
                       {notice.published && (
-                        <Link href={`/notices/${notice.id}`} target="_blank" className="text-gray-400 hover:text-uch-green transition-colors" title="View">
-                          <Eye size={15} />
-                        </Link>
+                        <><Link href={`/notices/${notice.id}`} target="_blank" className="text-gray-400 hover:text-uch-green transition-colors" title="View"><Eye size={15} /></Link><Link href={`/notices/${notice.id}/export`} className="text-gray-400 hover:text-uch-green transition-colors" title="Export PDF"><Download size={15} /></Link></>
                       )}
                       <Link href={`/admin/notices/${notice.id}/edit`} className="text-gray-400 hover:text-uch-green transition-colors" title="Edit">
                         <Pencil size={15} />
@@ -86,7 +95,7 @@ export default async function AdminNoticesListPage() {
                     </div>
                   </td>
                 </tr>
-              )) : (
+              ); }) : (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-gray-400">No notices yet.</td>
                 </tr>
