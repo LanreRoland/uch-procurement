@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
+import { BidStatusBadge } from "@/components/AdminStatusBadge";
 import { requireAdmin } from "@/lib/cms/auth";
 import { query } from "@/lib/cms/db";
 import { formatPortalDate } from "@/lib/procurement";
@@ -51,7 +52,7 @@ export default async function AdminBidReviewPage({ params, searchParams }: {
     <Link href={`/admin/tenders/${bid.tender_id}`} className="text-sm font-semibold text-uch-green hover:underline">Back to tender</Link>
     <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div><p className="eyebrow">Bid review · {bid.reference_no}</p><h1 className="mt-2 font-display text-3xl font-bold text-slate-950">{bid.company_name}</h1><p className="mt-2 text-sm text-slate-600">CAC {bid.cac_number} · {bid.receipt_no || "Draft"}{bid.submitted_at ? ` · Submitted ${formatPortalDate(bid.submitted_at)}` : ""}</p><p className="mt-1 text-sm font-medium text-slate-800">{bid.tender_title}</p></div>
-      <span className="status-pill">{bid.status.replaceAll("_", " ")}</span>
+      <BidStatusBadge status={bid.status} />
     </div>
 
     {queryParams.accepted && <div role="status" className="mt-6 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-950"><CheckCircle2 size={19} /> Final acceptance recorded. All documents and the bid are approved.</div>}
