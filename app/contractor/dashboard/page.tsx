@@ -7,6 +7,7 @@ import { query } from "@/lib/cms/db";
 import { requireContractor } from "@/lib/contractors/auth";
 import type { ContractorAuditEvent, ContractorDocument, ContractorProfile } from "@/lib/contractors/types";
 import { formatPortalDate } from "@/lib/procurement";
+import WelcomeBanner from "@/components/WelcomeBanner";
 
 const statusView = {
   draft: { label: "Draft", description: "Complete your company profile and upload the CAC document.", icon: FileClock, color: "text-gray-700 bg-gray-100" },
@@ -16,7 +17,7 @@ const statusView = {
   declined: { label: "Declined", description: "The registration did not meet the verification requirements.", icon: XCircle, color: "text-red-800 bg-red-100" },
 } as const;
 
-export default async function ContractorDashboardPage({ searchParams }: { searchParams: Promise<{ saved?: string; submitted?: string; notice?: string }> }) {
+export default async function ContractorDashboardPage({ searchParams }: { searchParams: Promise<{ saved?: string; submitted?: string; notice?: string; welcome?: string }> }) {
   const account = await requireContractor();
   const queryParams = await searchParams;
   const [profileResult, documentResult, eventsResult, tendersResult, bidsResult] = await Promise.all([
@@ -61,6 +62,7 @@ export default async function ContractorDashboardPage({ searchParams }: { search
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6">
+        {queryParams.welcome === "1" && <WelcomeBanner name={profile?.company_name || account.email.split("@")[0]} message="Your contractor workspace is ready. Track verification, opportunities, bids, and procurement updates here." />}
         {queryParams.saved && <div role="status" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900">Registration draft and CAC document saved securely. You can now submit it for verification.</div>}
         {queryParams.submitted && <div role="status" className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-900">Registration submitted successfully. The procurement team can now review it.</div>}
         {queryParams.notice === "verification-required" && <div role="alert" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">Your company must be verified before you can start a bid.</div>}

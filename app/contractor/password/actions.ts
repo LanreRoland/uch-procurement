@@ -7,11 +7,13 @@ import { createPasswordCredential } from "@/lib/contractors/auth";
 import { validateAccountEmail, validatePassword } from "@/lib/contractors/validation";
 import { sendPasswordResetEmail } from "@/lib/email/brevo";
 import { enforceAuthRateLimit } from "@/lib/security/rate-limit";
+import { assertContractorPortal } from "@/lib/portal";
 
 type State = { error?: string; success?: string } | null;
 
 export async function requestPasswordResetAction(_state: State, formData: FormData): Promise<State> {
   try {
+    assertContractorPortal();
     const email = validateAccountEmail(String(formData.get("email") || ""));
     await enforceAuthRateLimit({ action: "contractor-password-reset", identifier: email, maximumAttempts: 4, windowSeconds: 60 * 60, blockSeconds: 60 * 60 });
     const result = await query<{ id: string; email: string }>("SELECT id, email FROM contractor_accounts WHERE lower(email) = lower($1) LIMIT 1", [email]);
@@ -36,6 +38,7 @@ export async function resetPasswordAction(_state: State, formData: FormData): Pr
   const password = String(formData.get("password") || "");
   const confirmation = String(formData.get("confirm_password") || "");
   try {
+    assertContractorPortal();
     validatePassword(password);
     if (password !== confirmation) throw new Error("Passwords do not match.");
     const tokenHash = createHash("sha256").update(token).digest("hex");

@@ -12,7 +12,7 @@ export default function UCHLogo({
 }) {
   return <Link href={href} className="inline-flex shrink-0 items-center" aria-label="UCH Procurement home">
     <Image
-      src="/logo.jpg"
+      src="/uch-logo-transparent.png"
       alt="University College Hospital, Ibadan"
       width={200}
       height={200}

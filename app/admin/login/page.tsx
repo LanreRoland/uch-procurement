@@ -11,17 +11,17 @@ export default function AdminLoginPage() {
   const [state, formAction, loading] = useActionState(loginAdminAction, null);
 
   return (
-    <div className="portal-shell flex min-h-screen items-center justify-center px-4">
+    <div className="admin-login-page portal-shell flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
         <Link href="/" className="home-link-light mb-7"><Home size={16} aria-hidden="true" /> Home page</Link>
-        <div className="glass-card overflow-hidden shadow-2xl">
+        <div className="login-card glass-card overflow-hidden shadow-2xl">
           <div className="page-hero flex flex-col items-center px-8 pb-6 pt-8">
             <Image
-              src="/logo.jpg"
+              src="/uch-logo-transparent.png"
               alt="UCH Procurement"
               width={200}
               height={200}
-              className="h-16 w-auto"
+              className="h-16 w-auto transition duration-500 hover:scale-105 hover:drop-shadow-lg"
               priority
             />
             <p className="text-white/70 text-xs mt-3 uppercase tracking-widest">
@@ -29,7 +29,7 @@ export default function AdminLoginPage() {
             </p>
           </div>
 
-          <form action={formAction} className="px-8 py-8 space-y-5">
+          <form action={formAction} className="admin-login-panel space-y-5 px-8 py-8">
             <div>
               <h1 className="text-xl font-display font-bold text-gray-900 mb-1">
                 Sign in to Admin
@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
                 type="text"
                 required
                 autoComplete="username"
-                className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-uch-green focus:border-transparent transition"
+                className="form-input"
                 placeholder="admin"
               />
             </div>
@@ -72,13 +72,13 @@ export default function AdminLoginPage() {
                   type={showPassword ? "text" : "password"}
                   required
                   autoComplete="current-password"
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm pr-10 focus:outline-none focus:ring-2 focus:ring-uch-green focus:border-transparent transition"
+                  className="form-input pr-10"
                   placeholder="********"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 transition duration-200 hover:scale-110 hover:bg-uch-green-light hover:text-uch-green"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}

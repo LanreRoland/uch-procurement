@@ -7,9 +7,9 @@ export const metadata: Metadata = {
     "Official Procurement portal of University College Hospital (UCH), Ibadan. Tenders, contract awards, and procurement notices.",
   keywords: ["UCH", "procurement", "tender", "University College Hospital", "Ibadan", "Nigeria"],
   icons: {
-    icon: "/uch-procurement-logo.svg",
-    shortcut: "/uch-procurement-logo.svg",
-    apple: "/logo.jpg",
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/uch-logo-transparent.png",
   },
 };
 

@@ -12,7 +12,7 @@ export default function Footer() {
           {/* Branding */}
           <div>
             <Image
-              src="/logo.jpg"
+              src="/uch-logo-transparent.png"
               alt="UCH Procurement"
               width={200}
               height={200}
@@ -43,7 +43,7 @@ export default function Footer() {
                     href={l.href}
                     target={l.external ? "_blank" : undefined}
                     rel={l.external ? "noopener noreferrer" : undefined}
-                    className="flex items-center gap-1.5 hover:text-uch-gold transition-colors"
+                    className="flex items-center gap-1.5 transition duration-200 hover:translate-x-1 hover:text-uch-gold"
                   >
                     {l.label}
                   </Link>

@@ -33,9 +33,9 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 shrink-0">
+          <Link href="/" className="brand-hover flex shrink-0 items-center gap-3">
             <Image
-              src="/logo.jpg"
+              src="/uch-logo-transparent.png"
               alt="UCH Procurement"
               width={200}
               height={200}
@@ -59,8 +59,7 @@ export default function Navbar() {
                 >
                   <button
                     type="button"
-                    className="flex items-center gap-1 px-4 py-2 text-white text-sm font-medium
-                               hover:text-uch-gold transition-colors"
+                    className="public-nav-link flex items-center gap-1"
                     aria-expanded={dropOpen}
                     aria-controls="procurement-menu"
                     onClick={() => setDropOpen((value) => !value)}
@@ -95,22 +94,13 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="px-4 py-2 text-white text-sm font-medium hover:text-uch-gold transition-colors"
+                  className="public-nav-link"
                 >
                   {link.label}
                 </Link>
               )
             )}
           </nav>
-
-          {/* Admin Login Button */}
-          <Link
-            href="/admin/login"
-            className="hidden md:inline-block px-4 py-2 bg-white text-uch-green font-semibold rounded-md
-                       hover:bg-gray-100 transition-colors text-sm"
-          >
-            Admin Login
-          </Link>
 
           {/* Mobile toggle */}
           <button
@@ -141,7 +131,7 @@ export default function Navbar() {
                       key={child.href}
                       href={child.href}
                       onClick={() => setOpen(false)}
-                      className="block px-4 py-2 text-sm text-white hover:text-uch-gold"
+                      className="block rounded-lg px-4 py-2 text-sm text-white transition duration-200 hover:translate-x-1 hover:bg-white/10 hover:text-uch-gold"
                     >
                       {child.label}
                     </Link>
@@ -152,22 +142,12 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="block px-2 py-2.5 text-sm text-white hover:text-uch-gold"
+                  className="block rounded-lg px-3 py-2.5 text-sm text-white transition duration-200 hover:translate-x-1 hover:bg-white/10 hover:text-uch-gold"
                 >
                   {link.label}
                 </Link>
               )
             )}
-            <div className="border-t border-white/10 my-2 pt-2">
-              <Link
-                href="/admin/login"
-                onClick={() => setOpen(false)}
-                className="block px-4 py-3 bg-white text-uch-green font-semibold rounded-md
-                           hover:bg-gray-100 transition-colors text-sm text-center"
-              >
-                Admin Login
-              </Link>
-            </div>
           </div>
         </div>
       )}

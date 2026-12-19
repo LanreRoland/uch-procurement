@@ -9,29 +9,42 @@
   body {
     @apply text-gray-800 bg-slate-50;
     font-family: 'Segoe UI', Arial, sans-serif;
-    background-image: linear-gradient(rgba(248, 250, 252, 0.93), rgba(248, 250, 252, 0.93)), url('/uch-building.jpg');
+    background-image: linear-gradient(rgba(248, 250, 252, 0.90), rgba(248, 250, 252, 0.90)), url('/uch-aerial-watermark.webp');
     background-attachment: fixed;
     background-position: center;
     background-size: cover;
+  }
+  ::selection {
+    @apply bg-uch-gold text-uch-green-dark;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-uch-gold ring-offset-2;
   }
   h1, h2, h3, h4 {
     font-family: Georgia, 'Times New Roman', serif;
   }
 }
 
+.preview-tool {
+  @apply rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-uch-green/30 hover:bg-uch-green-light hover:text-uch-green disabled:cursor-not-allowed disabled:opacity-40;
+}
+
 @layer components {
   .btn-primary {
     @apply inline-flex items-center gap-2 bg-uch-green text-white px-6 py-2.5 rounded font-semibold
-           hover:bg-uch-green-dark transition-colors duration-200 text-sm tracking-wide;
+           text-sm tracking-wide transition duration-300 hover:-translate-y-0.5 hover:bg-uch-green-dark
+           hover:shadow-[0_10px_24px_rgba(0,77,41,0.24)] active:translate-y-0 active:scale-[0.98];
   }
   .btn-secondary {
     @apply inline-flex items-center gap-2 border-2 border-uch-green text-uch-green px-6 py-2.5
-           rounded font-semibold hover:bg-uch-green hover:text-white transition-colors duration-200
-           text-sm tracking-wide;
+           rounded font-semibold text-sm tracking-wide transition duration-300 hover:-translate-y-0.5
+           hover:bg-uch-green hover:text-white hover:shadow-[0_10px_24px_rgba(0,77,41,0.16)]
+           active:translate-y-0 active:scale-[0.98];
   }
   .btn-gold {
     @apply inline-flex items-center gap-2 bg-uch-gold text-white px-6 py-2.5 rounded font-semibold
-           hover:bg-uch-gold-dark transition-colors duration-200 text-sm tracking-wide;
+           text-sm tracking-wide transition duration-300 hover:-translate-y-0.5 hover:bg-uch-gold-dark
+           hover:shadow-[0_10px_24px_rgba(190,138,0,0.28)] active:translate-y-0 active:scale-[0.98];
   }
   .badge {
     @apply inline-block px-3 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider;
@@ -41,22 +54,23 @@
   .badge-award    { @apply badge bg-yellow-100 text-yellow-800; }
   .badge-advert   { @apply badge bg-purple-100 text-purple-800; }
   .card {
-    @apply bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md
-           transition-shadow duration-200;
+    @apply bg-white border border-gray-200 rounded-lg shadow-sm transition duration-300
+           hover:-translate-y-1 hover:border-uch-green/20 hover:shadow-[0_16px_36px_rgba(15,23,42,0.10)];
   }
   .portal-shell {
     background: transparent;
   }
   .portal-topbar {
-    @apply border-b border-white/15 bg-uch-green/95 shadow-sm backdrop-blur;
+    @apply sticky top-0 z-40 border-b border-white/15 bg-uch-green/95 shadow-sm backdrop-blur-xl;
   }
   .page-hero {
-    background-image: linear-gradient(105deg, rgba(0, 51, 25, 0.94), rgba(0, 77, 41, 0.72)), url('/uch-building.jpg');
+    background-image: linear-gradient(105deg, rgba(0, 51, 25, 0.94), rgba(0, 77, 41, 0.72)), url('/uch-aerial-watermark.webp');
     background-position: center;
     background-size: cover;
   }
   .glass-card {
-    @apply rounded-2xl border border-white/70 bg-white/90 shadow-sm backdrop-blur-md;
+    @apply rounded-2xl border border-white/70 bg-white/90 shadow-sm backdrop-blur-md transition duration-300
+           hover:border-uch-green/20 hover:shadow-[0_18px_48px_rgba(15,23,42,0.10)];
   }
   .eyebrow {
     @apply text-xs font-bold uppercase tracking-[0.2em] text-uch-green;
@@ -69,7 +83,8 @@
   }
   .form-input {
     @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900
-           outline-none transition focus:border-transparent focus:ring-2 focus:ring-uch-green;
+           outline-none transition duration-300 hover:border-uch-green/40 hover:bg-emerald-50/20
+           focus:border-transparent focus:bg-white focus:ring-2 focus:ring-uch-green focus:shadow-[0_0_0_4px_rgba(0,77,41,0.08)];
   }
   .section-title {
     @apply text-2xl font-bold text-uch-green font-display mb-1;
@@ -84,5 +99,91 @@
 
   .home-link-dark {
     @apply inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-uch-green hover:shadow-md;
+  }
+
+  .public-nav-link {
+    @apply relative rounded-lg px-4 py-2 text-sm font-medium text-white transition duration-300 hover:bg-white/10 hover:text-uch-gold;
+  }
+
+  .public-nav-link::after {
+    content: '';
+    @apply absolute bottom-1 left-1/2 h-0.5 w-0 -translate-x-1/2 rounded-full bg-uch-gold transition-all duration-300;
+  }
+
+  .public-nav-link:hover::after,
+  .public-nav-link:focus-visible::after {
+    @apply w-1/2;
+  }
+
+  .admin-nav-link {
+    @apply flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-white/75 transition duration-300
+           hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/10 hover:text-white hover:shadow-sm;
+  }
+
+  .admin-nav-link svg,
+  .btn-primary svg,
+  .btn-secondary svg,
+  .btn-gold svg {
+    @apply transition-transform duration-300;
+  }
+
+  .admin-nav-link:hover svg,
+  .btn-primary:hover svg,
+  .btn-secondary:hover svg,
+  .btn-gold:hover svg {
+    @apply -translate-y-0.5 scale-110;
+  }
+
+  .brand-hover {
+    @apply transition duration-300 hover:-translate-y-0.5 hover:scale-[1.03] hover:drop-shadow-lg;
+  }
+
+  .login-card {
+    @apply relative transition duration-500 hover:-translate-y-1 hover:border-uch-gold/40
+           hover:shadow-[0_28px_70px_rgba(0,51,25,0.18)];
+  }
+
+  .login-card::before {
+    content: '';
+    @apply pointer-events-none absolute inset-x-10 top-0 z-10 h-px scale-x-0 bg-gradient-to-r from-transparent via-uch-gold to-transparent transition-transform duration-500;
+  }
+
+  .login-card:hover::before {
+    @apply scale-x-100;
+  }
+
+  .admin-login-page {
+    background-image: linear-gradient(rgba(248, 250, 252, 0.80), rgba(248, 250, 252, 0.80)), url('/uch-aerial-watermark.webp');
+    background-attachment: fixed;
+    background-position: center;
+    background-size: cover;
+  }
+
+  .admin-login-panel {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)), url('/uch-aerial-watermark.webp');
+    background-position: center;
+    background-size: cover;
+  }
+
+  .interactive-row {
+    @apply transition duration-300 hover:bg-emerald-50/60 hover:pl-6;
+  }
+
+  .welcome-banner {
+    animation: welcome-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes welcome-in {
+    from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 }

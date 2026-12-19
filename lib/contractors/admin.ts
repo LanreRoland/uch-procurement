@@ -3,18 +3,31 @@ import type { ContractorDocument, ContractorProfile, ContractorStatus } from "@/
 import { sendRegistrationDecisionEmail } from "@/lib/email/brevo";
 
 export interface ContractorRegistrationSummary extends ContractorProfile {
+  account_email: string;
   document_count: number;
+  bid_count: number;
+  submitted_bid_count: number;
 }
 
 export async function listContractorRegistrations(): Promise<ContractorRegistrationSummary[]> {
-  const { rows } = await query<ContractorProfile & { document_count: string }>(
-    `SELECT p.*, count(d.id)::text AS document_count
+  const { rows } = await query<ContractorProfile & { account_email: string; document_count: string; bid_count: string; submitted_bid_count: string }>(
+    `SELECT p.*, a.email AS account_email,
+            count(DISTINCT d.id)::text AS document_count,
+            count(DISTINCT b.id)::text AS bid_count,
+            count(DISTINCT b.id) FILTER (WHERE b.status <> 'draft')::text AS submitted_bid_count
      FROM contractor_profiles p
+     JOIN contractor_accounts a ON a.id = p.user_id
      LEFT JOIN contractor_documents d ON d.user_id = p.user_id
-     GROUP BY p.user_id
+     LEFT JOIN bids b ON b.contractor_id = p.user_id
+     GROUP BY p.user_id, a.email
      ORDER BY p.updated_at DESC`,
   );
-  return rows.map((row) => ({ ...row, document_count: Number(row.document_count) }));
+  return rows.map((row) => ({
+    ...row,
+    document_count: Number(row.document_count),
+    bid_count: Number(row.bid_count),
+    submitted_bid_count: Number(row.submitted_bid_count),
+  }));
 }
 
 export async function getContractorRegistration(userId: string) {

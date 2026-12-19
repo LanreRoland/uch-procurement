@@ -78,3 +78,11 @@ You'll get a Vercel URL like: `https://uch-procurement.vercel.app`
 ---
 
 **Questions?** Check TESTING-GUIDE.md for more info.
+# Separate contractor and admin deployments
+
+This codebase is deployed as two Vercel projects that share the same database and backend configuration:
+
+- `uch-procurement`: contractor and public procurement portal (`PORTAL_MODE=contractor`)
+- `admin-uchprocurement`: staff administration portal (`PORTAL_MODE=admin`)
+
+Set `ADMIN_PORTAL_URL` and `NEXT_PUBLIC_ADMIN_PORTAL_URL` to the production admin URL on the contractor project. The contractor deployment redirects every `/admin` request to that URL. The admin deployment redirects every non-admin page to `/admin`, retaining the existing admin routes and functions without publishing the contractor interface on the admin hostname.

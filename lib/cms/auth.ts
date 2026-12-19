@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { assertAdminPortal, isAdminPortal } from "@/lib/portal";
 
 const cookieName = "uch_admin_session";
 const maxAge = 60 * 60 * 8;
@@ -41,6 +42,7 @@ function safeEqual(a: string, b: string) {
 }
 
 export function verifyAdminCredentials(username: string, password: string) {
+  if (!isAdminPortal()) return false;
   const configuredUsername = getAdminUsername();
   const configuredPassword = getAdminPassword();
 
@@ -51,6 +53,7 @@ export function verifyAdminCredentials(username: string, password: string) {
 }
 
 export async function createAdminSession(username: string) {
+  assertAdminPortal();
   const issuedAt = Date.now().toString();
   const payload = `${username}:${issuedAt}`;
   const cookieStore = await cookies();
@@ -70,6 +73,7 @@ export async function clearAdminSession() {
 }
 
 export async function getAdminSession() {
+  if (!isAdminPortal()) return null;
   const cookieStore = await cookies();
   const value = cookieStore.get(cookieName)?.value;
 

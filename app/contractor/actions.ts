@@ -16,6 +16,7 @@ import { validateAccountEmail, validatePassword, validateRegistrationForm } from
 import { sendAccountCreatedEmail, sendProcurementReviewAlert, sendRegistrationSubmittedEmail } from "@/lib/email/brevo";
 import { RateLimitError, clearAuthRateLimit, enforceAuthRateLimit, rateLimitMessage } from "@/lib/security/rate-limit";
 import { validateUpload } from "@/lib/upload";
+import { assertContractorPortal } from "@/lib/portal";
 
 const safeRegistrationErrors = [
   "Company name must be",
@@ -47,6 +48,7 @@ export async function signUpContractorAction(
   formData: FormData,
 ): Promise<ContractorActionState> {
   try {
+    assertContractorPortal();
     const email = validateAccountEmail(String(formData.get("email") || ""));
     const password = String(formData.get("password") || "");
     const confirmation = String(formData.get("confirm_password") || "");
@@ -64,7 +66,7 @@ export async function signUpContractorAction(
     console.error("Contractor account creation failed", { error: error instanceof Error ? error.name : "UnknownError" });
     return { error: "Unable to create the account right now. Please try again shortly." };
   }
-  redirect("/contractor/dashboard");
+  redirect("/contractor/dashboard?welcome=1");
 }
 
 export async function loginContractorAction(
@@ -72,6 +74,7 @@ export async function loginContractorAction(
   formData: FormData,
 ): Promise<ContractorActionState> {
   try {
+    assertContractorPortal();
     const email = validateAccountEmail(String(formData.get("email") || ""));
     const password = String(formData.get("password") || "");
     await enforceAuthRateLimit({ action: "contractor-login", identifier: email, maximumAttempts: 8, windowSeconds: 15 * 60, blockSeconds: 30 * 60 });
@@ -84,7 +87,7 @@ export async function loginContractorAction(
     console.error("Contractor login failed", { error: error instanceof Error ? error.name : "UnknownError" });
     return { error: "Unable to sign in right now. Please try again shortly." };
   }
-  redirect("/contractor/dashboard");
+  redirect("/contractor/dashboard?welcome=1");
 }
 
 export async function logoutContractorAction() {

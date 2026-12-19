@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { AlertCircle, CheckCircle2, FileCheck2, Loader2, Save, Send } from "lucide-react";
 import { saveRegistrationAction, submitRegistrationAction } from "@/app/contractor/actions";
 import type { ContractorDocument, ContractorProfile } from "@/lib/contractors/types";
+import SecureDocumentPreview from "@/components/SecureDocumentPreview";
 
 export default function ContractorRegistrationForm({
   profile,
@@ -54,9 +55,7 @@ export default function ContractorRegistrationForm({
           <input id="cac_document" name="cac_document" type="file" required={!document} accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" className="block w-full text-sm text-gray-600 file:mr-4 file:rounded-md file:border-0 file:bg-uch-green file:px-4 file:py-2.5 file:font-semibold file:text-white hover:file:bg-uch-green-dark" />
           <p className="mt-2 text-xs leading-5 text-gray-500">Private PDF, JPEG, or PNG only; maximum 5 MB. The server verifies the file signature and stores it outside public access.</p>
           {document && (
-            <div className="mt-3 flex items-center gap-2 text-sm font-medium text-green-700">
-              <FileCheck2 size={17} /> {document.original_name} ({(document.size_bytes / 1024).toFixed(1)} KB)
-            </div>
+            <><div className="mt-3 flex items-center gap-2 text-sm font-medium text-green-700"><FileCheck2 size={17} /> {document.original_name} ({(document.size_bytes / 1024).toFixed(1)} KB)</div><SecureDocumentPreview src="/contractor/document" mimeType={document.mime_type} fileName={document.original_name} /></>
           )}
         </div>
 

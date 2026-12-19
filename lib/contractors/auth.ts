@@ -2,6 +2,7 @@ import { createHmac, randomBytes, scrypt, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { query } from "@/lib/cms/db";
+import { assertContractorPortal, isAdminPortal } from "@/lib/portal";
 
 const cookieName = "uch_contractor_session";
 const maxAge = 60 * 60 * 12;
@@ -43,6 +44,7 @@ function deriveKey(password: string, salt: string) {
 }
 
 export async function createContractorAccount(email: string, password: string) {
+  assertContractorPortal();
   const salt = randomBytes(24).toString("base64");
   const passwordHash = (await deriveKey(password, salt)).toString("base64");
   try {
@@ -62,6 +64,7 @@ export async function createContractorAccount(email: string, password: string) {
 }
 
 export async function verifyContractorCredentials(email: string, password: string) {
+  assertContractorPortal();
   const { rows } = await query<StoredAccount>(
     `SELECT id, email, password_salt, password_hash, session_version
      FROM contractor_accounts
@@ -78,6 +81,7 @@ export async function verifyContractorCredentials(email: string, password: strin
 }
 
 export async function createPasswordCredential(password: string) {
+  assertContractorPortal();
   const salt = randomBytes(24).toString("base64");
   const passwordHash = (await deriveKey(password, salt)).toString("base64");
   return { salt, passwordHash };
@@ -89,6 +93,7 @@ export async function updateContractorPassword(userId: string, password: string)
 }
 
 export async function createContractorSession(account: ContractorAccount) {
+  assertContractorPortal();
   const issuedAt = Date.now().toString();
   const payload = `${account.id}:${account.session_version}:${issuedAt}`;
   const cookieStore = await cookies();
@@ -107,6 +112,7 @@ export async function clearContractorSession() {
 }
 
 export async function getContractorSession(): Promise<ContractorAccount | null> {
+  if (isAdminPortal()) return null;
   const cookieStore = await cookies();
   const value = cookieStore.get(cookieName)?.value;
   if (!value) return null;

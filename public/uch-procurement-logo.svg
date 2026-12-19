@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <defs>
+    <clipPath id="crest-circle">
+      <circle cx="100" cy="100" r="96"/>
+    </clipPath>
     <style>
       .circle-border { fill: white; stroke: black; stroke-width: 4; }
       .text-large { font-family: Arial, sans-serif; font-weight: bold; font-size: 56px; fill: black; text-anchor: middle; }
@@ -7,14 +10,16 @@
     </style>
   </defs>
 
-  <!-- Background circle with border -->
-  <circle cx="100" cy="100" r="96" class="circle-border"/>
+  <g clip-path="url(#crest-circle)">
+    <!-- Top white half -->
+    <rect x="0" y="0" width="200" height="100" fill="white"/>
 
-  <!-- Top white half -->
-  <rect x="10" y="10" width="180" height="90" fill="white"/>
+    <!-- Bottom green half -->
+    <rect x="0" y="100" width="200" height="100" fill="#00a34f"/>
+  </g>
 
-  <!-- Bottom green half -->
-  <rect x="10" y="100" width="180" height="90" fill="#00a34f"/>
+  <!-- Circular border; everything outside remains transparent -->
+  <circle cx="100" cy="100" r="96" fill="none" stroke="black" stroke-width="4"/>
 
   <!-- Dividing line -->
   <line x1="10" y1="100" x2="190" y2="100" stroke="black" stroke-width="2"/>
