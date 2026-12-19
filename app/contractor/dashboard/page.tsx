@@ -17,6 +17,15 @@ const statusView = {
   declined: { label: "Declined", description: "The registration did not meet the verification requirements.", icon: XCircle, color: "text-red-800 bg-red-100" },
 } as const;
 
+const bidStatusView: Record<string, { label: string; description: string; color: string; icon: typeof Clock3 }> = {
+  draft: { label: "Draft", description: "Not submitted yet", color: "border-slate-200 bg-slate-100 text-slate-700", icon: FileClock },
+  submitted: { label: "Still in review", description: "Submitted successfully and waiting for procurement review", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
+  under_review: { label: "Still in review", description: "The procurement team is reviewing your documents", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
+  clarification_required: { label: "Still in review", description: "Action required: review the feedback and replace the requested document", color: "border-amber-200 bg-amber-100 text-amber-900", icon: ShieldAlert },
+  accepted: { label: "Accepted", description: "Congratulations—your bid has been accepted", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  declined: { label: "Rejected", description: "Your bid was not accepted. Open it to view the review feedback", color: "border-red-200 bg-red-100 text-red-800", icon: XCircle },
+};
+
 export default async function ContractorDashboardPage({ searchParams }: { searchParams: Promise<{ saved?: string; submitted?: string; notice?: string; welcome?: string }> }) {
   const account = await requireContractor();
   const queryParams = await searchParams;
@@ -72,12 +81,24 @@ export default async function ContractorDashboardPage({ searchParams }: { search
         </div>
         <div className="glass-card mb-7 p-5"><p className="text-sm leading-6 text-gray-700">{view.description}</p></div>
 
-        {profile?.status === "approved" && <>
-          <section className="mb-7 grid gap-7 lg:grid-cols-2">
-            <div className="glass-card p-6"><div className="flex items-center gap-3"><BriefcaseBusiness className="text-uch-green" /><div><h2 className="text-lg font-bold text-slate-950">Open opportunities</h2><p className="text-sm text-slate-600">Tenders currently accepting submissions</p></div></div><div className="mt-5 space-y-3">{openTenders.length ? openTenders.map((tender) => <Link key={tender.id} href={`/tenders/${tender.id}`} className="block rounded-xl border border-slate-200 bg-white/75 p-4 hover:border-uch-green/40"><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{tender.reference_no} · {tender.category}</p><p className="mt-1 font-semibold text-slate-950">{tender.title}</p><p className="mt-2 text-xs text-slate-500">Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No open opportunities right now.</p>}</div><Link href="/tenders" className="btn-secondary mt-5">Browse all opportunities</Link></div>
-            <div className="glass-card p-6"><h2 className="text-lg font-bold text-slate-950">My bids</h2><p className="mt-1 text-sm text-slate-600">Drafts, submissions, and review feedback</p><div className="mt-5 space-y-3">{bids.length ? bids.map((bid) => <Link key={bid.id} href={`/contractor/bids/${bid.id}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white/75 p-4 hover:border-uch-green/40"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{bid.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{bid.title}</p><p className="mt-2 text-xs text-slate-500">{bid.receipt_no || "Not submitted"}</p></div><span className="status-pill shrink-0">{bid.status.replaceAll("_", " ")}</span></Link>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You have not started a bid yet.</p>}</div></div>
-          </section>
-        </>}
+        {profile?.status === "approved" && <section className="mb-7 grid gap-7 lg:grid-cols-2">
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3"><BriefcaseBusiness className="text-uch-green" /><div><h2 className="text-lg font-bold text-slate-950">Open opportunities</h2><p className="text-sm text-slate-600">Tenders currently accepting submissions</p></div></div>
+            <div className="mt-5 space-y-3">{openTenders.length ? openTenders.map((tender) => <Link key={tender.id} href={`/tenders/${tender.id}`} className="block rounded-xl border border-slate-200 bg-white/75 p-4 hover:border-uch-green/40"><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{tender.reference_no} · {tender.category}</p><p className="mt-1 font-semibold text-slate-950">{tender.title}</p><p className="mt-2 text-xs text-slate-500">Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No open opportunities right now.</p>}</div>
+            <Link href="/tenders" className="btn-secondary mt-5">Browse all opportunities</Link>
+          </div>
+          <div className="glass-card p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My bid decisions</h2><p className="mt-1 text-sm text-slate-600">See immediately whether each bid is accepted, rejected, or still in review.</p></div>{bids.some((bid) => bid.status === "accepted") && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{bids.filter((bid) => bid.status === "accepted").length} accepted</span>}</div>
+            <div className="mt-5 space-y-3">{bids.length ? bids.map((bid) => {
+              const decision = bidStatusView[bid.status] || bidStatusView.under_review;
+              const DecisionIcon = decision.icon;
+              return <Link key={bid.id} href={`/contractor/bids/${bid.id}`} className="block rounded-xl border border-slate-200 bg-white/75 p-4 transition hover:-translate-y-0.5 hover:border-uch-green/40 hover:shadow-sm">
+                <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{bid.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{bid.title}</p><p className="mt-1 text-xs text-slate-500">{bid.receipt_no || "Not submitted"}</p></div><span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${decision.color}`}><DecisionIcon size={14} /> {decision.label}</span></div>
+                <p className="mt-3 text-xs font-medium leading-5 text-slate-600">{decision.description}</p>
+              </Link>;
+            }) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You have not started a bid yet.</p>}</div>
+          </div>
+        </section>}
 
         {profile?.status !== "approved" && <ContractorRegistrationForm profile={profile} document={document} accountEmail={account.email} />}
 

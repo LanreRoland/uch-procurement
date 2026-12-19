@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BriefcaseBusiness, Building2, FileCheck2, FileText } from "lucide-react";
+import { Award, Building2, Trophy, Users } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { BidStatusBadge, TenderStatusBadge } from "@/components/AdminStatusBadge";
 import { requireAdmin } from "@/lib/cms/auth";
@@ -8,40 +8,85 @@ import { formatPortalDate } from "@/lib/procurement";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import AdminCreateMenu from "@/components/AdminCreateMenu";
 
+interface AwardedProject {
+  id: string;
+  title: string;
+  reference_no: string;
+  bidder_count: string;
+  accepted_count: string;
+  awarded_companies: string | null;
+}
+
+interface ContractorParticipation {
+  user_id: string;
+  company_name: string;
+  submission_count: string;
+  accepted_count: string;
+}
+
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const admin = await requireAdmin();
   const queryParams = await searchParams;
-  const [summary, queue, recentTenders] = await Promise.all([
-    query<{ tenders: string; open_tenders: string; pending_contractors: string; submitted_bids: string }>(
-      `SELECT
-        (SELECT count(*) FROM tenders)::text AS tenders,
-        (SELECT count(*) FROM tenders WHERE status = 'open' AND deadline > now())::text AS open_tenders,
-        (SELECT count(*) FROM contractor_profiles WHERE status = 'pending_review')::text AS pending_contractors,
-        (SELECT count(*) FROM bids WHERE status IN ('submitted','under_review','clarification_required'))::text AS submitted_bids`,
+  const [awardedProjects, contractorParticipation, queue, recentTenders] = await Promise.all([
+    query<AwardedProject>(
+      `SELECT t.id, t.title, t.reference_no,
+        count(b.id) FILTER (WHERE b.status <> 'draft')::text AS bidder_count,
+        count(b.id) FILTER (WHERE b.status = 'accepted')::text AS accepted_count,
+        string_agg(p.company_name, ', ' ORDER BY p.company_name) FILTER (WHERE b.status = 'accepted') AS awarded_companies
+       FROM tenders t
+       LEFT JOIN bids b ON b.tender_id = t.id
+       LEFT JOIN contractor_profiles p ON p.user_id = b.contractor_id
+       WHERE t.status = 'awarded'
+       GROUP BY t.id ORDER BY t.updated_at DESC LIMIT 8`,
+    ),
+    query<ContractorParticipation>(
+      `SELECT p.user_id, p.company_name,
+        count(b.id) FILTER (WHERE b.status <> 'draft')::text AS submission_count,
+        count(b.id) FILTER (WHERE b.status = 'accepted')::text AS accepted_count
+       FROM contractor_profiles p JOIN bids b ON b.contractor_id = p.user_id
+       WHERE b.status <> 'draft'
+       GROUP BY p.user_id, p.company_name
+       ORDER BY count(b.id) FILTER (WHERE b.status = 'accepted') DESC,
+                count(b.id) FILTER (WHERE b.status <> 'draft') DESC,
+                p.company_name LIMIT 10`,
     ),
     query<{ id: string; company_name: string; tender_title: string; status: string; receipt_no: string | null }>(
       `SELECT b.id, p.company_name, t.title AS tender_title, b.status, b.receipt_no
        FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id
-       WHERE b.status <> 'draft' ORDER BY b.submitted_at DESC NULLS LAST LIMIT 5`,
+       WHERE b.status IN ('submitted','under_review','clarification_required') ORDER BY b.submitted_at DESC NULLS LAST LIMIT 5`,
     ),
     query<{ id: string; title: string; reference_no: string; status: string; deadline: string }>(
       "SELECT id, title, reference_no, status, deadline FROM tenders ORDER BY created_at DESC LIMIT 5",
     ),
   ]);
-  const stats = summary.rows[0];
+  const maxSubmissions = Math.max(1, ...contractorParticipation.rows.map((item) => Number(item.submission_count)));
 
   return <AdminShell username={admin.username}>
     {queryParams.welcome === "1" && <WelcomeBanner name={admin.username} message="Your procurement control centre is ready. Review activity and continue with the next priority." />}
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="eyebrow">Procurement control centre</p><h1 className="mt-2 font-display text-3xl font-bold text-slate-950">Administrator dashboard</h1><p className="mt-1 text-base text-slate-600">Review activity and continue the next procurement task.</p></div><AdminCreateMenu /></div>
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{[
-      { label: "All opportunities", value: stats.tenders, icon: BriefcaseBusiness, href: "/admin/tenders" },
-      { label: "Open tenders", value: stats.open_tenders, icon: FileText, href: "/admin/tenders" },
-      { label: "Contractors awaiting review", value: stats.pending_contractors, icon: Building2, href: "/admin/contractors" },
-      { label: "Bids in review", value: stats.submitted_bids, icon: FileCheck2, href: "/admin/tenders" },
-    ].map(({ label, value, icon: Icon, href }) => <Link key={label} href={href} className="glass-card group p-6 hover:-translate-y-1 hover:border-uch-green/30"><span className="inline-flex rounded-xl bg-uch-green-light p-2.5 text-uch-green transition duration-300 group-hover:rotate-3 group-hover:scale-110 group-hover:bg-uch-green group-hover:text-white"><Icon size={21} /></span><p className="mt-4 text-3xl font-bold text-slate-950 transition-colors group-hover:text-uch-green">{value}</p><p className="mt-1 text-sm font-medium text-slate-600">{label}</p></Link>)}</div>
+    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="eyebrow">Procurement control centre</p><h1 className="mt-2 font-display text-3xl font-bold text-slate-950">Administrator dashboard</h1><p className="mt-1 text-base text-slate-600">Award outcomes and contractor participation at a glance.</p></div><AdminCreateMenu /></div>
+
+    <div className="grid gap-7 xl:grid-cols-2">
+      <section className="glass-card overflow-hidden">
+        <div className="flex items-center gap-3 border-b border-slate-200 px-6 py-5"><span className="rounded-xl bg-amber-100 p-2.5 text-amber-800"><Award size={21} /></span><div><h2 className="font-bold text-slate-950">Awarded projects</h2><p className="mt-0.5 text-sm text-slate-500">Awards compared with contractors who submitted bids</p></div></div>
+        <div className="divide-y divide-slate-200">{awardedProjects.rows.length ? awardedProjects.rows.map((project) => <Link key={project.id} href={`/admin/tenders/${project.id}`} className="interactive-row block p-5">
+          <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{project.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{project.title}</p></div><Trophy size={19} className="shrink-0 text-amber-600" /></div>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700">{project.bidder_count} submitted</span><span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-800">{project.accepted_count} accepted</span></div>
+          <p className="mt-2 text-xs text-slate-500">Awarded to: {project.awarded_companies || "No accepted contractor recorded"}</p>
+        </Link>) : <div className="p-8 text-center"><Award className="mx-auto text-slate-300" size={32} /><p className="mt-3 text-sm font-semibold text-slate-600">No project has been marked as awarded yet.</p></div>}</div>
+      </section>
+
+      <section className="glass-card overflow-hidden">
+        <div className="flex items-center gap-3 border-b border-slate-200 px-6 py-5"><span className="rounded-xl bg-uch-green-light p-2.5 text-uch-green"><Users size={21} /></span><div><h2 className="font-bold text-slate-950">Contractor bid participation</h2><p className="mt-0.5 text-sm text-slate-500">Submitted bids and successful outcomes by contractor</p></div></div>
+        <div className="divide-y divide-slate-200">{contractorParticipation.rows.length ? contractorParticipation.rows.map((contractor) => <Link key={contractor.user_id} href={`/admin/contractors/${contractor.user_id}`} className="interactive-row block p-5">
+          <div className="flex items-center justify-between gap-4"><div className="flex min-w-0 items-center gap-3"><span className="rounded-lg bg-slate-100 p-2 text-slate-600"><Building2 size={17} /></span><p className="truncate font-semibold text-slate-950">{contractor.company_name}</p></div><div className="shrink-0 text-right"><p className="text-sm font-bold text-slate-900">{contractor.submission_count} bids</p><p className="text-xs font-semibold text-emerald-700">{contractor.accepted_count} accepted</p></div></div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-uch-green" style={{ width: `${Math.max(8, (Number(contractor.submission_count) / maxSubmissions) * 100)}%` }} /></div>
+        </Link>) : <div className="p-8 text-center"><Users className="mx-auto text-slate-300" size={32} /><p className="mt-3 text-sm font-semibold text-slate-600">No contractor has submitted a bid yet.</p></div>}</div>
+      </section>
+    </div>
+
     <div className="mt-8 grid gap-7 lg:grid-cols-2">
       <section className="glass-card overflow-hidden"><div className="flex items-center justify-between border-b border-slate-200 px-6 py-5"><div><h2 className="font-bold text-slate-950">Recent opportunities</h2><p className="mt-1 text-sm text-slate-500">Latest tender activity</p></div><Link href="/admin/tenders" className="text-sm font-semibold text-uch-green hover:underline">View all</Link></div><div className="divide-y divide-slate-200">{recentTenders.rows.length ? recentTenders.rows.map((tender) => <Link key={tender.id} href={`/admin/tenders/${tender.id}`} className="interactive-row block p-5"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{tender.title}</p><TenderStatusBadge status={tender.status} /></div><p className="mt-2 text-sm text-slate-500">{tender.reference_no} · Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <p className="p-8 text-sm text-slate-500">No opportunity has been created.</p>}</div></section>
-      <section className="glass-card overflow-hidden"><div className="flex items-center justify-between border-b border-slate-200 px-6 py-5"><div><h2 className="font-bold text-slate-950">Bid review queue</h2><p className="mt-1 text-sm text-slate-500">Submitted bids requiring attention</p></div></div><div className="divide-y divide-slate-200">{queue.rows.length ? queue.rows.map((bid) => <Link key={bid.id} href={`/admin/bids/${bid.id}`} className="interactive-row block p-5"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{bid.company_name}</p><BidStatusBadge status={bid.status} /></div><p className="mt-2 text-sm text-slate-500">{bid.tender_title} · {bid.receipt_no || "No receipt"}</p></Link>) : <p className="p-8 text-sm text-slate-500">No submitted bid is awaiting review.</p>}</div></section>
+      <section className="glass-card overflow-hidden"><div className="border-b border-slate-200 px-6 py-5"><h2 className="font-bold text-slate-950">Bid review queue</h2><p className="mt-1 text-sm text-slate-500">Submitted bids requiring attention</p></div><div className="divide-y divide-slate-200">{queue.rows.length ? queue.rows.map((bid) => <Link key={bid.id} href={`/admin/bids/${bid.id}`} className="interactive-row block p-5"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{bid.company_name}</p><BidStatusBadge status={bid.status} /></div><p className="mt-2 text-sm text-slate-500">{bid.tender_title} · {bid.receipt_no || "No receipt"}</p></Link>) : <p className="p-8 text-sm text-slate-500">No submitted bid is awaiting review.</p>}</div></section>
     </div>
   </AdminShell>;
 }
