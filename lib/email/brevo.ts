@@ -85,7 +85,7 @@ export function sendBidSubmittedEmail(input: { to: string; companyName: string; 
   return sendEmail({ to: input.to, template: bidSubmittedTemplate(input) });
 }
 
-export function sendBidReviewEmail(input: { to: string; tenderTitle: string; status: string; bidId: string }) {
+export function sendBidReviewEmail(input: { to: string; tenderTitle: string; status: string; bidId: string; reason?: string | null }) {
   return sendEmail({ to: input.to, template: bidReviewTemplate(input) });
 }
 

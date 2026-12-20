@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS contractor_profiles (
   review_reason TEXT,
   submitted_at TIMESTAMPTZ,
   reviewed_at TIMESTAMPTZ,
+  decision_reason TEXT,
   reviewed_by TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -194,6 +195,9 @@ CREATE TABLE IF NOT EXISTS bids (
 
 CREATE INDEX IF NOT EXISTS idx_bids_queue
   ON bids (status, submitted_at DESC);
+
+ALTER TABLE bids
+  ADD COLUMN IF NOT EXISTS decision_reason TEXT;
 
 CREATE TABLE IF NOT EXISTS bid_messages (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
