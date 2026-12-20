@@ -89,9 +89,16 @@ export async function listAdminNotices(limit?: number): Promise<Notice[]> {
   return rows.map(normalizeNotice);
 }
 
-export async function listPublishedNotices(options: { type?: NoticeType; limit?: number } = {}): Promise<Notice[]> {
+export async function listPublishedNotices(options: { type?: NoticeType; limit?: number; activeOnly?: boolean } = {}): Promise<Notice[]> {
   const values: unknown[] = [];
   const where = ["published = true"];
+
+  if (options.activeOnly) {
+    where.push(`(
+      deadline IS NULL OR
+      (deadline AT TIME ZONE 'Africa/Lagos')::date >= (now() AT TIME ZONE 'Africa/Lagos')::date
+    )`);
+  }
 
   if (options.type) {
     values.push(options.type);

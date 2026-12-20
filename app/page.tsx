@@ -23,7 +23,7 @@ export default async function HomePage() {
   if (hasDatabaseConfig()) {
     try {
       [recentNotices, tenders] = await Promise.all([
-        listPublishedNotices({ limit: 3 }),
+        listPublishedNotices({ limit: 3, activeOnly: true }),
         listPublicTenders(""),
       ]);
     } catch (error) {
