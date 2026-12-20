@@ -195,6 +195,28 @@ CREATE TABLE IF NOT EXISTS bids (
 CREATE INDEX IF NOT EXISTS idx_bids_queue
   ON bids (status, submitted_at DESC);
 
+CREATE TABLE IF NOT EXISTS bid_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bid_id UUID NOT NULL REFERENCES bids(id) ON DELETE CASCADE,
+  sender_type TEXT NOT NULL CHECK (sender_type IN ('contractor', 'administrator')),
+  sender_id TEXT NOT NULL,
+  body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+  read_by_contractor_at TIMESTAMPTZ,
+  read_by_admin_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_bid_messages_thread
+  ON bid_messages (bid_id, created_at, id);
+
+CREATE INDEX IF NOT EXISTS idx_bid_messages_admin_unread
+  ON bid_messages (created_at DESC)
+  WHERE sender_type = 'contractor' AND read_by_admin_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_bid_messages_contractor_unread
+  ON bid_messages (bid_id, created_at DESC)
+  WHERE sender_type = 'administrator' AND read_by_contractor_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS bid_documents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bid_id UUID NOT NULL REFERENCES bids(id) ON DELETE CASCADE,

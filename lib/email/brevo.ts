@@ -5,6 +5,7 @@ import {
   bidReviewTemplate,
   bidSubmittedTemplate,
   passwordResetTemplate,
+  procurementMessageTemplate,
   registrationDecisionTemplate,
   registrationSubmittedTemplate,
   type EmailTemplate,
@@ -90,4 +91,8 @@ export function sendBidReviewEmail(input: { to: string; tenderTitle: string; sta
 
 export function sendBidAdminAlert(input: { to: string; companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
   return sendEmail({ to: input.to, template: adminBidAlertTemplate(input) });
+}
+
+export function sendProcurementMessageEmail(input: { to: string; senderLabel: string; tenderTitle: string; excerpt: string; actionUrl: string }) {
+  return sendEmail({ to: input.to, template: procurementMessageTemplate(input) });
 }

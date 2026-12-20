@@ -8,6 +8,8 @@ import { query } from "@/lib/cms/db";
 import { formatPortalDate } from "@/lib/procurement";
 import { acceptCompleteBidAction, reviewBidDocumentAction } from "@/app/admin/bids/actions";
 import SecureDocumentPreview from "@/components/SecureDocumentPreview";
+import BidMessageCentre, { type BidMessage } from "@/components/BidMessageCentre";
+import { markAdminMessagesReadAction, sendAdminBidMessageAction } from "@/app/messages/actions";
 
 interface BidView {
   id: string; tender_id: string; status: string; receipt_no: string | null; submitted_at: string | null;
@@ -27,7 +29,7 @@ export default async function AdminBidReviewPage({ params, searchParams }: {
   const admin = await requireAdmin();
   const { id } = await params;
   const queryParams = await searchParams;
-  const [bidResult, documentResult] = await Promise.all([
+  const [bidResult, documentResult, messagesResult] = await Promise.all([
     query<BidView>(
       `SELECT b.id, b.tender_id, b.status, b.receipt_no, b.submitted_at,
               p.company_name, p.cac_number, t.title AS tender_title, t.reference_no,
@@ -42,6 +44,11 @@ export default async function AdminBidReviewPage({ params, searchParams }: {
               r.title AS requirement_title, r.description AS requirement_description
        FROM bid_documents d JOIN tender_requirements r ON r.id = d.requirement_id
        WHERE d.bid_id = $1 ORDER BY r.sort_order`,
+      [id],
+    ),
+    query<BidMessage>(
+      `SELECT id, sender_type, sender_id, body, created_at
+       FROM bid_messages WHERE bid_id = $1 ORDER BY created_at, id`,
       [id],
     ),
   ]);
@@ -64,6 +71,8 @@ export default async function AdminBidReviewPage({ params, searchParams }: {
       <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm leading-6 text-slate-700"><input type="checkbox" name="confirm_final_acceptance" value="accepted" required className="mt-1 h-4 w-4 shrink-0 accent-emerald-700" /><span>I have reviewed the complete submission and confirm final acceptance of this bid.</span></label>
       <button className="btn-primary mt-5" type="submit"><CheckCircle2 size={17} /> Accept complete bid</button>
     </form>}
+
+    <BidMessageCentre bidId={bid.id} role="administrator" messages={messagesResult.rows} contractorName={bid.company_name} sendAction={sendAdminBidMessageAction} markReadAction={markAdminMessagesReadAction} />
 
     <div className="mt-8 space-y-5">{documentResult.rows.map((document, index) => <article key={document.id} className="glass-card p-6"><div className={`grid gap-6 ${bid.status === "accepted" ? "" : "lg:grid-cols-[1fr_400px]"}`}>
       <div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">Requirement {index + 1}</p><h2 className="mt-1 text-lg font-bold text-slate-950">{document.requirement_title}</h2>{document.requirement_description && <p className="mt-1 text-sm text-slate-600">{document.requirement_description}</p>}<p className="mt-4 text-xs text-slate-500">{document.mime_type} · {(document.size_bytes / 1024).toFixed(1)} KB · Private document</p><SecureDocumentPreview src={`/admin/bids/${bid.id}/documents/${document.id}`} mimeType={document.mime_type} fileName={document.original_name} />{document.review_reason && <div className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-950"><strong>Review reason:</strong> {document.review_reason}</div>}</div>

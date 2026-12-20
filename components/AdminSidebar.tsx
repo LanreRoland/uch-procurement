@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BriefcaseBusiness, FileText, Home, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { BriefcaseBusiness, FileText, Home, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 import UCHLogo from "@/components/UCHLogo";
 
 const links = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/notices", label: "Notices", icon: FileText },
   { href: "/admin/tenders", label: "Tenders", icon: BriefcaseBusiness },
+  { href: "/admin/messages", label: "Messages", icon: MessageSquare },
   { href: "/admin/contractors", label: "Contractors", icon: Users },
 ];
 
-export default function AdminSidebar({ username }: { username: string }) {
+export default function AdminSidebar({ username, unreadMessages = 0 }: { username: string; unreadMessages?: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(true);
 
@@ -33,7 +34,7 @@ export default function AdminSidebar({ username }: { username: string }) {
       {links.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname.startsWith(href);
         return <Link key={href} href={href} title={!open ? label : undefined} className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold transition ${open ? "gap-3" : "justify-center"} ${active ? "bg-uch-gold text-slate-950 shadow-md" : "text-white/70 hover:bg-white/10 hover:text-white"}`}>
-          <Icon size={19} className="shrink-0" />{open && <span>{label}</span>}
+          <Icon size={19} className="shrink-0" />{open && <span>{label}</span>}{label === "Messages" && unreadMessages > 0 && <span className={`${open ? "ml-auto" : "absolute right-1 top-1"} rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
         </Link>;
       })}
       <Link href="/" title={!open ? "Public website" : undefined} className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold text-white/70 transition hover:bg-white/10 hover:text-white ${open ? "gap-3" : "justify-center"}`}><Home size={19} />{open && <span>Public website</span>}</Link>

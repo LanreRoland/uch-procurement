@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
   tenders: "Opportunities",
   contractors: "Contractors",
   bids: "Bid reviews",
+  messages: "Messages",
   new: "Create new",
   edit: "Edit",
   delete: "Delete",

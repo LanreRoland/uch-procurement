@@ -158,6 +158,18 @@ export function adminBidAlertTemplate(input: { companyName: string; tenderTitle:
   });
 }
 
+export function procurementMessageTemplate(input: { senderLabel: string; tenderTitle: string; excerpt: string; actionUrl: string }) {
+  return renderTemplate({
+    subject: `New procurement message: ${input.tenderTitle}`,
+    preheader: `${input.senderLabel} sent a message about ${input.tenderTitle}.`,
+    title: "New procurement message",
+    paragraphs: [`${input.senderLabel} sent a secure message concerning the following bid.`],
+    details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Sender", value: input.senderLabel }],
+    callout: { title: "Message preview", text: input.excerpt, tone: "blue" },
+    action: { label: "Open secure conversation", href: input.actionUrl },
+  });
+}
+
 export function tenderAddendumTemplate(input: { contractorName?: string; tenderTitle: string; reference: string; addendumTitle: string; summary: string; tenderId: string }) {
   return renderTemplate({
     subject: `Addendum published: ${input.reference}`,

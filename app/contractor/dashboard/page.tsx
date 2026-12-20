@@ -46,8 +46,9 @@ export default async function ContractorDashboardPage({ searchParams }: { search
        WHERE status = 'open' AND published_at IS NOT NULL AND opens_at <= now() AND deadline > now()
        ORDER BY deadline ASC LIMIT 6`,
     ),
-    query<{ id: string; status: string; receipt_no: string | null; title: string; reference_no: string; deadline: string }>(
-      `SELECT b.id, b.status, b.receipt_no, t.title, t.reference_no, t.deadline
+    query<{ id: string; status: string; receipt_no: string | null; title: string; reference_no: string; deadline: string; unread_messages: number }>(
+      `SELECT b.id, b.status, b.receipt_no, t.title, t.reference_no, t.deadline,
+        (SELECT count(*)::int FROM bid_messages m WHERE m.bid_id = b.id AND m.sender_type = 'administrator' AND m.read_by_contractor_at IS NULL) AS unread_messages
        FROM bids b JOIN tenders t ON t.id = b.tender_id
        WHERE b.contractor_id = $1 ORDER BY b.updated_at DESC`, [account.id],
     ),
@@ -57,6 +58,7 @@ export default async function ContractorDashboardPage({ searchParams }: { search
   const events = eventsResult.rows;
   const openTenders = tendersResult.rows;
   const bids = bidsResult.rows;
+  const unreadBidMessages = bids.reduce((total, bid) => total + bid.unread_messages, 0);
 
   const status = profile?.status ?? "draft";
   const view = statusView[status];
@@ -88,12 +90,12 @@ export default async function ContractorDashboardPage({ searchParams }: { search
             <Link href="/tenders" className="btn-secondary mt-5">Browse all opportunities</Link>
           </div>
           <div className="glass-card p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My bid decisions</h2><p className="mt-1 text-sm text-slate-600">See immediately whether each bid is accepted, rejected, or still in review.</p></div>{bids.some((bid) => bid.status === "accepted") && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{bids.filter((bid) => bid.status === "accepted").length} accepted</span>}</div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My bid decisions</h2><p className="mt-1 text-sm text-slate-600">See immediately whether each bid is accepted, rejected, or still in review.</p></div><div className="flex flex-wrap gap-2">{unreadBidMessages > 0 && <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">{unreadBidMessages} new {unreadBidMessages === 1 ? "message" : "messages"}</span>}{bids.some((bid) => bid.status === "accepted") && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{bids.filter((bid) => bid.status === "accepted").length} accepted</span>}</div></div>
             <div className="mt-5 space-y-3">{bids.length ? bids.map((bid) => {
               const decision = bidStatusView[bid.status] || bidStatusView.under_review;
               const DecisionIcon = decision.icon;
               return <Link key={bid.id} href={`/contractor/bids/${bid.id}`} className="block rounded-xl border border-slate-200 bg-white/75 p-4 transition hover:-translate-y-0.5 hover:border-uch-green/40 hover:shadow-sm">
-                <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{bid.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{bid.title}</p><p className="mt-1 text-xs text-slate-500">{bid.receipt_no || "Not submitted"}</p></div><span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${decision.color}`}><DecisionIcon size={14} /> {decision.label}</span></div>
+                <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{bid.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{bid.title}</p><p className="mt-1 text-xs text-slate-500">{bid.receipt_no || "Not submitted"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${decision.color}`}><DecisionIcon size={14} /> {decision.label}</span>{bid.unread_messages > 0 && <span className="rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white">{bid.unread_messages} new</span>}</div></div>
                 <p className="mt-3 text-xs font-medium leading-5 text-slate-600">{decision.description}</p>
               </Link>;
             }) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You have not started a bid yet.</p>}</div>
