@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Loader2, LockKeyhole, MessageCircle, Send } from "lucide-react";
+import { Loader2, LockKeyhole, MessageCircle, Send, X } from "lucide-react";
 import type { MessageActionState } from "@/app/messages/actions";
 
 export interface BidMessage {
@@ -24,6 +24,7 @@ export default function BidMessageCentre({ bidId, role, messages, contractorName
   sendAction: MessageAction;
   markReadAction: (bidId: string) => Promise<void>;
 }) {
+  const [open, setOpen] = useState(false);
   const [state, formAction] = useActionState(sendAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -31,54 +32,79 @@ export default function BidMessageCentre({ bidId, role, messages, contractorName
   const latestMessageId = messages.at(-1)?.id || "empty";
 
   useEffect(() => {
+    const openFromHash = () => {
+      if (window.location.hash === "#messages") setOpen(true);
+    };
+    const timer = window.setTimeout(openFromHash, 0);
+    window.addEventListener("hashchange", openFromHash);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", openFromHash);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
     void markReadAction(bidId).catch(() => undefined);
-  }, [bidId, latestMessageId, markReadAction]);
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [bidId, latestMessageId, markReadAction, open]);
 
   useEffect(() => {
     if (state.sent) formRef.current?.reset();
   }, [state.sent]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest" });
-  }, [latestMessageId]);
-
-  useEffect(() => {
+    if (!open) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [router]);
+  }, [open, router]);
 
-  return <section id="messages" className="glass-card mt-8 overflow-hidden scroll-mt-8">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-5 py-4 sm:px-6">
-      <div className="flex items-center gap-3"><span className="rounded-xl bg-uch-green-light p-2.5 text-uch-green"><MessageCircle size={21} /></span><div><h2 className="font-display text-xl font-bold text-slate-950">Procurement messages</h2><p className="text-xs text-slate-500">Private conversation linked to this bid</p></div></div>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600"><LockKeyhole size={13} /> Secure and auditable</span>
-    </div>
+  const close = () => {
+    setOpen(false);
+    if (window.location.hash === "#messages") window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  };
 
-    <div className="max-h-[460px] min-h-64 space-y-4 overflow-y-auto bg-slate-50/80 p-4 sm:p-6" aria-live="polite">
-      {messages.length ? messages.map((message) => {
-        const mine = role === message.sender_type;
-        const sender = mine ? "You" : message.sender_type === "administrator" ? "UCH Procurement" : contractorName;
-        return <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-          <div className={`max-w-[88%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[72%] ${mine ? "rounded-br-md bg-uch-green text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
-            <div className={`mb-1 flex flex-wrap items-center gap-x-2 text-[10px] font-bold uppercase tracking-wider ${mine ? "text-white/65" : "text-slate-400"}`}><span>{sender}</span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}</time></div>
-            <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.body}</p>
-          </div>
-        </div>;
-      }) : <div className="flex min-h-52 flex-col items-center justify-center text-center text-slate-400"><MessageCircle size={34} /><p className="mt-3 text-sm font-semibold text-slate-600">No messages yet</p><p className="mt-1 max-w-sm text-xs leading-5">Start a secure conversation about this bid. Do not send passwords or banking credentials.</p></div>}
-      <div ref={endRef} />
-    </div>
+  return <>
+    <button type="button" onClick={() => setOpen(true)} className={`fixed bottom-5 right-5 z-[70] inline-flex items-center gap-2 rounded-full bg-uch-green px-5 py-3.5 font-bold text-white shadow-[0_14px_40px_rgba(0,77,41,0.35)] transition hover:-translate-y-1 hover:bg-uch-green-dark hover:shadow-[0_18px_48px_rgba(0,77,41,0.45)] ${open ? "pointer-events-none scale-90 opacity-0" : "opacity-100"}`} aria-label="Open procurement messages" aria-controls={`bid-chat-${bidId}`} aria-expanded={open}>
+      <MessageCircle size={21} /><span>Messages</span>{messages.length > 0 && <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px]">{messages.length}</span>}
+    </button>
 
-    <form ref={formRef} action={formAction} className="border-t border-slate-200 bg-white p-4 sm:p-5">
-      <input type="hidden" name="bid_id" value={bidId} />
-      <label htmlFor={`message-${role}-${bidId}`} className="sr-only">Write a procurement message</label>
-      <textarea id={`message-${role}-${bidId}`} name="message" required maxLength={2000} rows={3} className="form-input resize-none" placeholder={role === "administrator" ? "Write a secure message to the contractor…" : "Write a secure message to UCH Procurement…"} />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div>{state.error ? <p role="alert" className="text-xs font-semibold text-red-700">{state.error}</p> : <p className="text-[11px] text-slate-500">Maximum 2,000 characters · refreshes every 15 seconds</p>}</div><SubmitMessageButton /></div>
-    </form>
-  </section>;
+    {open && <>
+      <button type="button" className="fixed inset-0 z-[70] bg-slate-950/30 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none" onClick={close} aria-label="Close message drawer background" />
+      <section id="messages" role="dialog" aria-modal="true" aria-label="Procurement messages" className="fixed inset-x-3 bottom-3 top-3 z-[80] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-auto sm:bottom-20 sm:right-5 sm:h-[min(680px,calc(100vh-6rem))] sm:w-[430px]">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5">
+          <div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-uch-green-light p-2 text-uch-green"><MessageCircle size={19} /></span><div className="min-w-0"><h2 className="truncate font-display text-lg font-bold text-slate-950">Procurement messages</h2><p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"><LockKeyhole size={11} /> Private bid conversation</p></div></div>
+          <button type="button" onClick={close} className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Close procurement messages"><X size={19} /></button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/80 p-4" aria-live="polite">
+          {messages.length ? messages.map((message) => {
+            const mine = role === message.sender_type;
+            const sender = mine ? "You" : message.sender_type === "administrator" ? "UCH Procurement" : contractorName;
+            return <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 shadow-sm ${mine ? "rounded-br-md bg-uch-green text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
+                <div className={`mb-1 flex flex-wrap items-center gap-x-2 text-[9px] font-bold uppercase tracking-wider ${mine ? "text-white/65" : "text-slate-400"}`}><span>{sender}</span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}</time></div>
+                <p className="whitespace-pre-wrap break-words text-sm leading-5">{message.body}</p>
+              </div>
+            </div>;
+          }) : <div className="flex h-full min-h-52 flex-col items-center justify-center text-center text-slate-400"><MessageCircle size={32} /><p className="mt-3 text-sm font-semibold text-slate-600">No messages yet</p><p className="mt-1 max-w-xs text-xs leading-5">Start a secure conversation about this bid. Never send passwords or banking credentials.</p></div>}
+          <div ref={endRef} />
+        </div>
+
+        <form ref={formRef} action={formAction} className="shrink-0 border-t border-slate-200 bg-white p-3.5">
+          <input type="hidden" name="bid_id" value={bidId} />
+          <label htmlFor={`message-${role}-${bidId}`} className="sr-only">Write a procurement message</label>
+          <textarea id={`message-${role}-${bidId}`} name="message" required maxLength={2000} rows={2} className="form-input resize-none text-sm" placeholder={role === "administrator" ? "Message the contractor…" : "Message UCH Procurement…"} />
+          <div className="mt-2.5 flex items-center justify-between gap-3"><div>{state.error ? <p role="alert" className="text-[11px] font-semibold text-red-700">{state.error}</p> : <p className="text-[10px] text-slate-400">Secure · refreshes automatically</p>}</div><SubmitMessageButton /></div>
+        </form>
+      </section>
+    </>}
+  </>;
 }
 
 function SubmitMessageButton() {
   const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className="btn-primary justify-center disabled:cursor-not-allowed disabled:opacity-60">{pending ? <><Loader2 size={16} className="animate-spin" /> Sending…</> : <><Send size={16} /> Send message</>}</button>;
+  return <button type="submit" disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg bg-uch-green px-4 py-2 text-xs font-bold text-white transition hover:bg-uch-green-dark disabled:cursor-not-allowed disabled:opacity-60">{pending ? <><Loader2 size={14} className="animate-spin" /> Sending…</> : <><Send size={14} /> Send</>}</button>;
 }
