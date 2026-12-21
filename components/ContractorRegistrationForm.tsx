@@ -40,7 +40,7 @@ export default function ContractorRegistrationForm({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Registered company name" name="company_name" defaultValue={profile?.company_name} minLength={2} maxLength={200} />
-          <Field label="CAC registration number" name="cac_number" defaultValue={profile?.cac_number} minLength={3} maxLength={50} placeholder="e.g. RC1234567" />
+          <div><Field label="CAC registration number" name="cac_number" defaultValue={profile?.cac_number} minLength={3} maxLength={50} placeholder="e.g. RC1234567" /><p className="mt-1 text-xs text-gray-500">Each contractor must use a different CAC number. Spaces, slashes, and hyphens do not create a different number.</p></div>
           <Field label="Authorized contact name" name="contact_name" defaultValue={profile?.contact_name} minLength={2} maxLength={150} autoComplete="name" />
           <Field label="Contact email" name="contact_email" type="email" defaultValue={profile?.contact_email || accountEmail} maxLength={254} autoComplete="email" />
           <Field label="Contact phone" name="contact_phone" type="tel" defaultValue={profile?.contact_phone} minLength={7} maxLength={24} autoComplete="tel" />

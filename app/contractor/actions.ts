@@ -117,6 +117,13 @@ export async function saveRegistrationAction(
       if (current.rows[0] && !["draft", "correction_required"].includes(current.rows[0].status)) {
         throw new Error("This registration is locked while it is under review.");
       }
+      const duplicate = await client.query(
+        `SELECT 1 FROM contractor_profiles
+         WHERE regexp_replace(upper(cac_number), '[^A-Z0-9]', '', 'g') = $1
+           AND user_id <> $2 LIMIT 1`,
+        [registration.cac_number, account.id],
+      );
+      if (duplicate.rowCount) throw new Error("That CAC number is already registered.");
       await client.query(
         `INSERT INTO contractor_profiles
           (user_id, company_name, cac_number, contact_name, contact_email, contact_phone, registered_address)
@@ -179,6 +186,13 @@ export async function submitRegistrationAction(
       const documentResult = await client.query("SELECT 1 FROM contractor_documents WHERE user_id = $1 AND document_type = 'cac_certificate'", [account.id]);
       if (!current || documentResult.rowCount !== 1) throw new Error("Complete the profile and upload the CAC document before submitting.");
       if (!["draft", "correction_required"].includes(current.status)) throw new Error("This registration has already been submitted.");
+      const duplicate = await client.query(
+        `SELECT 1 FROM contractor_profiles
+         WHERE regexp_replace(upper(cac_number), '[^A-Z0-9]', '', 'g') = regexp_replace(upper($1), '[^A-Z0-9]', '', 'g')
+           AND user_id <> $2 LIMIT 1`,
+        [current.cac_number, account.id],
+      );
+      if (duplicate.rowCount) throw new Error("That CAC number is already registered.");
       await client.query(
         `UPDATE contractor_profiles
          SET status = 'pending_review', submitted_at = now(), review_reason = NULL, reviewed_at = NULL, reviewed_by = NULL

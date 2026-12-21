@@ -1,5 +1,5 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const cacPattern = /^[A-Za-z0-9/-]{3,50}$/;
+const cacPattern = /^[A-Za-z0-9\s/-]{3,50}$/;
 const phonePattern = /^[+0-9()\-\s]{7,24}$/;
 
 function requiredText(formData: FormData, name: string, label: string, min: number, max: number) {
@@ -12,13 +12,15 @@ function requiredText(formData: FormData, name: string, label: string, min: numb
 
 export function validateRegistrationForm(formData: FormData) {
   const companyName = requiredText(formData, "company_name", "Company name", 2, 200);
-  const cacNumber = requiredText(formData, "cac_number", "CAC number", 3, 50).toUpperCase();
+  const rawCacNumber = requiredText(formData, "cac_number", "CAC number", 3, 50);
   const contactName = requiredText(formData, "contact_name", "Contact name", 2, 150);
   const contactEmail = requiredText(formData, "contact_email", "Contact email", 5, 254).toLowerCase();
   const contactPhone = requiredText(formData, "contact_phone", "Contact phone", 7, 24);
   const registeredAddress = requiredText(formData, "registered_address", "Registered address", 10, 500);
 
-  if (!cacPattern.test(cacNumber)) throw new Error("Enter a valid CAC number.");
+  if (!cacPattern.test(rawCacNumber)) throw new Error("Enter a valid CAC number.");
+  const cacNumber = rawCacNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (cacNumber.length < 3 || cacNumber.length > 50) throw new Error("Enter a valid CAC number.");
   if (!emailPattern.test(contactEmail)) throw new Error("Enter a valid contact email address.");
   if (!phonePattern.test(contactPhone)) throw new Error("Enter a valid contact phone number.");
 

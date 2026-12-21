@@ -92,8 +92,9 @@ CREATE TABLE IF NOT EXISTS contractor_profiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS contractor_profiles_cac_unique
-  ON contractor_profiles (upper(cac_number));
+DROP INDEX IF EXISTS contractor_profiles_cac_unique;
+CREATE UNIQUE INDEX contractor_profiles_cac_unique
+  ON contractor_profiles ((regexp_replace(upper(cac_number), '[^A-Z0-9]', '', 'g')));
 
 CREATE INDEX IF NOT EXISTS contractor_profiles_status_updated
   ON contractor_profiles (status, updated_at DESC);
