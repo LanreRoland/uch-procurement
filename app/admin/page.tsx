@@ -7,6 +7,7 @@ import { query } from "@/lib/cms/db";
 import { formatPortalDate } from "@/lib/procurement";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import AdminCreateMenu from "@/components/AdminCreateMenu";
+import MonthlyAwardsChart from "@/components/MonthlyAwardsChart";
 
 interface AwardedProject {
   id: string;
@@ -24,10 +25,16 @@ interface ContractorParticipation {
   accepted_count: string;
 }
 
+interface MonthlyAward {
+  month_key: string;
+  month_label: string;
+  award_count: number;
+}
+
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const admin = await requireAdmin();
   const queryParams = await searchParams;
-  const [awardedProjects, contractorParticipation, queue, recentTenders] = await Promise.all([
+  const [awardedProjects, contractorParticipation, queue, recentTenders, monthlyAwards] = await Promise.all([
     query<AwardedProject>(
       `SELECT t.id, t.title, t.reference_no,
         count(b.id) FILTER (WHERE b.status IN ('bid_submitted','bid_accepted','bid_declined'))::text AS bidder_count,
@@ -59,6 +66,24 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     query<{ id: string; title: string; reference_no: string; status: string; deadline: string }>(
       "SELECT id, title, reference_no, status, deadline FROM tenders ORDER BY created_at DESC LIMIT 5",
     ),
+    query<MonthlyAward>(
+      `WITH months AS (
+         SELECT generate_series(
+           date_trunc('month', now()) - interval '11 months',
+           date_trunc('month', now()),
+           interval '1 month'
+         ) AS month_start
+       )
+       SELECT to_char(months.month_start, 'YYYY-MM') AS month_key,
+              to_char(months.month_start, 'Mon YY') AS month_label,
+              count(b.id)::int AS award_count
+       FROM months
+       LEFT JOIN bids b ON b.status = 'bid_accepted'
+         AND b.reviewed_at >= months.month_start
+         AND b.reviewed_at < months.month_start + interval '1 month'
+       GROUP BY months.month_start
+       ORDER BY months.month_start`,
+    ),
   ]);
   const maxSubmissions = Math.max(1, ...contractorParticipation.rows.map((item) => Number(item.submission_count)));
 
@@ -66,7 +91,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     {queryParams.welcome === "1" && <WelcomeBanner name={admin.username} message="Your procurement control centre is ready. Review activity and continue with the next priority." />}
     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="eyebrow">Procurement control centre</p><h1 className="mt-2 font-display text-3xl font-bold text-slate-950">Administrator dashboard</h1><p className="mt-1 text-base text-slate-600">Award outcomes and contractor participation at a glance.</p></div><AdminCreateMenu /></div>
 
-    <div className="grid gap-7 xl:grid-cols-2">
+    <MonthlyAwardsChart data={monthlyAwards.rows} />
+
+    <div className="mt-8 grid gap-7 xl:grid-cols-2">
       <section className="glass-card overflow-hidden">
         <div className="flex items-center gap-3 border-b border-slate-200 px-6 py-5"><span className="rounded-xl bg-amber-100 p-2.5 text-amber-800"><Award size={21} /></span><div><h2 className="font-bold text-slate-950">Awarded projects</h2><p className="mt-0.5 text-sm text-slate-500">Awards compared with contractors who submitted bids</p></div></div>
         <div className="divide-y divide-slate-200">{awardedProjects.rows.length ? awardedProjects.rows.map((project) => <Link key={project.id} href={`/admin/tenders/${project.id}`} className="interactive-row block p-5">

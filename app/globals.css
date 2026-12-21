@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+html.dark {
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -24,6 +28,198 @@
   h1, h2, h3, h4 {
     font-family: Georgia, 'Times New Roman', serif;
   }
+}
+
+.theme-toggle {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border font-semibold shadow-sm backdrop-blur transition duration-200 focus-visible:ring-offset-0;
+}
+
+.theme-toggle-floating {
+  @apply fixed bottom-5 left-5 z-[70] border-uch-green/25 bg-uch-cream/95 px-4 py-3 text-sm text-uch-green hover:-translate-y-0.5 hover:bg-uch-green hover:text-white;
+}
+
+.theme-toggle-sidebar {
+  @apply w-full border-white/15 bg-white/5 px-3 py-2.5 text-xs text-white/80 hover:bg-white/10 hover:text-white;
+}
+
+.monthly-award-bar {
+  background: linear-gradient(180deg, #d6ad38 0%, #087245 100%);
+  transition: height 300ms ease, filter 200ms ease;
+}
+
+.monthly-award-bar:hover {
+  filter: brightness(1.12);
+}
+
+.dark body {
+  background-color: #07150e;
+  background-image: linear-gradient(rgba(7, 21, 14, 0.93), rgba(10, 27, 18, 0.94)), url('/uch-aerial-watermark.webp');
+  color: #dbe8df;
+}
+
+.dark .card,
+.dark .glass-card {
+  background: rgba(16, 38, 26, 0.96);
+  border-color: rgba(201, 162, 39, 0.18);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.24);
+}
+
+.dark .portal-shell .bg-white,
+.dark .portal-shell .bg-white\/70,
+.dark .portal-shell .bg-white\/75,
+.dark .portal-shell .bg-white\/80,
+.dark .portal-shell .bg-white\/90,
+.dark .portal-shell .bg-white\/95,
+.dark .admin-palette .bg-white,
+.dark .admin-palette .bg-white\/75,
+.dark .admin-palette .bg-white\/80,
+.dark .admin-palette .bg-white\/90,
+.dark .admin-palette .bg-white\/95,
+.dark .public-palette .bg-white,
+.dark .public-palette .bg-white\/70,
+.dark .public-palette .bg-white\/75,
+.dark .public-palette .bg-white\/90,
+.dark .public-palette .bg-white\/95 {
+  background-color: #10261a;
+}
+
+.dark .portal-shell .bg-slate-50,
+.dark .portal-shell .bg-slate-50\/50,
+.dark .portal-shell .bg-slate-50\/70,
+.dark .portal-shell .bg-slate-50\/80,
+.dark .portal-shell .bg-slate-50\/90,
+.dark .portal-shell .bg-gray-50,
+.dark .admin-palette .bg-slate-50,
+.dark .admin-palette .bg-slate-50\/70,
+.dark .admin-palette .bg-slate-50\/90,
+.dark .admin-palette .bg-gray-50 {
+  background-color: #0b1d13;
+}
+
+.dark .text-slate-950,
+.dark .text-slate-900,
+.dark .text-gray-900,
+.dark .text-gray-800 {
+  color: #f1f5f9;
+}
+
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-gray-700,
+.dark .text-gray-600,
+.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-500,
+.dark .text-gray-500,
+.dark .text-gray-400,
+.dark .text-slate-400 {
+  color: #94a3b8;
+}
+
+.dark .bg-slate-100,
+.dark .bg-gray-100 {
+  background-color: #1e293b;
+}
+
+.dark .bg-emerald-50,
+.dark .bg-emerald-50\/80,
+.dark .bg-emerald-100 {
+  background-color: rgba(6, 78, 59, 0.42);
+}
+
+.dark .bg-amber-50,
+.dark .bg-amber-50\/80,
+.dark .bg-amber-100 {
+  background-color: rgba(120, 53, 15, 0.42);
+}
+
+.dark .bg-red-50,
+.dark .bg-red-50\/80,
+.dark .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.38);
+}
+
+.dark .bg-blue-50,
+.dark .bg-blue-100 {
+  background-color: rgba(30, 64, 175, 0.32);
+}
+
+.dark .text-emerald-950,
+.dark .text-emerald-900,
+.dark .text-emerald-800,
+.dark .text-emerald-700 {
+  color: #a7f3d0;
+}
+
+.dark .text-amber-950,
+.dark .text-amber-900,
+.dark .text-amber-800,
+.dark .text-amber-700 {
+  color: #fde68a;
+}
+
+.dark .text-red-950,
+.dark .text-red-900,
+.dark .text-red-800,
+.dark .text-red-700 {
+  color: #fecaca;
+}
+
+.dark .text-blue-950,
+.dark .text-blue-900,
+.dark .text-blue-800 {
+  color: #bfdbfe;
+}
+
+.dark aside .bg-uch-gold.text-slate-950 {
+  color: #0f172a;
+}
+
+.dark .border-slate-200,
+.dark .border-gray-200,
+.dark .border-gray-100,
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(201, 162, 39, 0.17);
+}
+
+.dark .form-input {
+  border-color: rgba(201, 162, 39, 0.25);
+  background-color: #14291d;
+  color: #f8fafc;
+}
+
+.dark .form-label,
+.dark .eyebrow,
+.dark .section-title,
+.dark .btn-secondary {
+  color: #e4c76a;
+}
+
+.dark .btn-secondary {
+  border-color: #c49a2c;
+}
+
+.dark .interactive-row:hover {
+  background-color: rgba(23, 107, 70, 0.22);
+}
+
+.dark .admin-login-page {
+  background-color: #07150e;
+  background-image: linear-gradient(rgba(7, 21, 14, 0.88), rgba(13, 34, 23, 0.90)), url('/uch-aerial-watermark.webp');
+}
+
+.dark .admin-login-panel {
+  background-color: #10261a;
+  background-image: linear-gradient(rgba(16, 38, 26, 0.96), rgba(20, 41, 29, 0.96)), url('/uch-aerial-watermark.webp');
+}
+
+.dark .theme-toggle-floating {
+  border-color: rgba(228, 199, 106, 0.35);
+  background-color: rgba(16, 38, 26, 0.96);
+  color: #e4c76a;
 }
 
 /* A warmer UCH surface system: sage and ivory replace stark white panels. */
