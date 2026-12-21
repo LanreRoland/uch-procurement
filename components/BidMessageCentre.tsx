@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Loader2, LockKeyhole, MessageCircle, Send, X } from "lucide-react";
@@ -12,6 +12,8 @@ export interface BidMessage {
   sender_id: string;
   body: string;
   created_at: string;
+  read_by_contractor_at: string | null;
+  read_by_admin_at: string | null;
 }
 
 type MessageAction = (state: MessageActionState, formData: FormData) => Promise<MessageActionState>;
@@ -25,15 +27,62 @@ export default function BidMessageCentre({ bidId, role, messages, contractorName
   markReadAction: (bidId: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [locallyReadIds, setLocallyReadIds] = useState<Set<string>>(() => new Set());
   const [state, formAction] = useActionState(sendAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const knownMessageIdsRef = useRef<Set<string> | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const router = useRouter();
   const latestMessageId = messages.at(-1)?.id || "empty";
+  const isIncomingUnread = useCallback((message: BidMessage) => message.sender_type !== role
+    && (role === "contractor" ? !message.read_by_contractor_at : !message.read_by_admin_at), [role]);
+  const incomingUnread = messages.filter((message) => isIncomingUnread(message) && !locallyReadIds.has(message.id));
+  const serverUnreadIdsKey = messages.filter(isIncomingUnread).map((message) => message.id).join("|");
+
+  const openChat = useCallback(() => {
+    setLocallyReadIds((current) => {
+      const next = new Set(current);
+      messages.filter(isIncomingUnread).forEach((message) => next.add(message.id));
+      return next;
+    });
+    setOpen(true);
+  }, [isIncomingUnread, messages]);
+
+  const playNotificationSound = useCallback(() => {
+    const context = audioContextRef.current;
+    if (!context || context.state !== "running") return;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const now = context.currentTime;
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(740, now);
+    oscillator.frequency.setValueAtTime(988, now + 0.11);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.31);
+  }, []);
+
+  useEffect(() => {
+    const enableSound = () => {
+      if (!audioContextRef.current) audioContextRef.current = new AudioContext();
+      if (audioContextRef.current.state === "suspended") void audioContextRef.current.resume();
+    };
+    window.addEventListener("pointerdown", enableSound, { once: true });
+    window.addEventListener("keydown", enableSound, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", enableSound);
+      window.removeEventListener("keydown", enableSound);
+    };
+  }, []);
 
   useEffect(() => {
     const openFromHash = () => {
-      if (window.location.hash === "#messages") setOpen(true);
+      if (window.location.hash === "#messages") openChat();
     };
     const timer = window.setTimeout(openFromHash, 0);
     window.addEventListener("hashchange", openFromHash);
@@ -41,25 +90,39 @@ export default function BidMessageCentre({ bidId, role, messages, contractorName
       window.clearTimeout(timer);
       window.removeEventListener("hashchange", openFromHash);
     };
-  }, []);
+  }, [openChat]);
+
+  useEffect(() => {
+    const knownMessageIds = knownMessageIdsRef.current;
+    if (!knownMessageIds) {
+      knownMessageIdsRef.current = new Set(messages.map((message) => message.id));
+      return;
+    }
+    const newUnreadMessages = messages.filter((message) => !knownMessageIds.has(message.id) && isIncomingUnread(message));
+    messages.forEach((message) => knownMessageIds.add(message.id));
+    if (newUnreadMessages.length > 0) playNotificationSound();
+    if (open && newUnreadMessages.length > 0) {
+      setLocallyReadIds((current) => new Set([...current, ...newUnreadMessages.map((message) => message.id)]));
+    }
+  }, [isIncomingUnread, messages, open, playNotificationSound]);
 
   useEffect(() => {
     if (!open) return;
-    void markReadAction(bidId).catch(() => undefined);
     endRef.current?.scrollIntoView({ block: "nearest" });
-  }, [bidId, latestMessageId, markReadAction, open]);
+    if (!serverUnreadIdsKey) return;
+    void markReadAction(bidId).then(() => router.refresh()).catch(() => undefined);
+  }, [bidId, latestMessageId, markReadAction, open, router, serverUnreadIdsKey]);
 
   useEffect(() => {
     if (state.sent) formRef.current?.reset();
   }, [state.sent]);
 
   useEffect(() => {
-    if (!open) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [open, router]);
+  }, [router]);
 
   const close = () => {
     setOpen(false);
@@ -67,8 +130,8 @@ export default function BidMessageCentre({ bidId, role, messages, contractorName
   };
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} className={`fixed bottom-5 right-5 z-[70] inline-flex items-center gap-2 rounded-full bg-uch-green px-5 py-3.5 font-bold text-white shadow-[0_14px_40px_rgba(0,77,41,0.35)] transition hover:-translate-y-1 hover:bg-uch-green-dark hover:shadow-[0_18px_48px_rgba(0,77,41,0.45)] ${open ? "pointer-events-none scale-90 opacity-0" : "opacity-100"}`} aria-label="Open procurement messages" aria-controls={`bid-chat-${bidId}`} aria-expanded={open}>
-      <MessageCircle size={21} /><span>Messages</span>{messages.length > 0 && <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px]">{messages.length}</span>}
+    <button type="button" onClick={openChat} className={`fixed bottom-5 right-5 z-[70] inline-flex items-center gap-2 rounded-full bg-uch-green px-5 py-3.5 font-bold text-white shadow-[0_14px_40px_rgba(0,77,41,0.35)] transition hover:-translate-y-1 hover:bg-uch-green-dark hover:shadow-[0_18px_48px_rgba(0,77,41,0.45)] ${open ? "pointer-events-none scale-90 opacity-0" : "opacity-100"}`} aria-label={incomingUnread.length ? `Open procurement messages, ${incomingUnread.length} unread` : "Open procurement messages"} aria-controls="messages" aria-expanded={open}>
+      <MessageCircle size={21} /><span>Messages</span>{incomingUnread.length > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-[10px]" aria-live="polite">{incomingUnread.length > 99 ? "99+" : incomingUnread.length}</span>}
     </button>
 
     {open && <>

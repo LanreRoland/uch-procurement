@@ -41,7 +41,7 @@ export default async function AdminBidReviewPage({ params, searchParams }: {
       WHERE d.bid_id = $1 ORDER BY r.sort_order`, [id]),
     query<ProposalView>(`SELECT id, proposal_type, original_name, mime_type, size_bytes
       FROM bid_proposal_documents WHERE bid_id = $1 ORDER BY proposal_type DESC`, [id]),
-    query<BidMessage>(`SELECT id, sender_type, sender_id, body, created_at FROM bid_messages WHERE bid_id = $1 ORDER BY created_at, id`, [id]),
+    query<BidMessage>(`SELECT id, sender_type, sender_id, body, created_at, read_by_contractor_at, read_by_admin_at FROM bid_messages WHERE bid_id = $1 ORDER BY created_at, id`, [id]),
   ]);
   const bid = bidResult.rows[0];
   if (!bid) notFound();

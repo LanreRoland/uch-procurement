@@ -46,7 +46,7 @@ export default async function BidWorkspacePage({ params, searchParams }: {
     query<ProposalRow>(`SELECT p.id, p.proposal_type, p.original_name, p.mime_type, p.size_bytes
       FROM bid_proposal_documents p JOIN bids b ON b.id = p.bid_id
       WHERE p.bid_id = $1 AND b.contractor_id = $2 ORDER BY p.proposal_type DESC`, [id, account.id]),
-    query<BidMessage>(`SELECT m.id, m.sender_type, m.sender_id, m.body, m.created_at
+    query<BidMessage>(`SELECT m.id, m.sender_type, m.sender_id, m.body, m.created_at, m.read_by_contractor_at, m.read_by_admin_at
       FROM bid_messages m JOIN bids b ON b.id = m.bid_id
       WHERE m.bid_id = $1 AND b.contractor_id = $2 ORDER BY m.created_at, m.id`, [id, account.id]),
   ]);

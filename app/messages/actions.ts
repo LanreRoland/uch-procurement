@@ -141,6 +141,8 @@ export async function markContractorMessagesReadAction(bidId: string) {
   } finally {
     client.release();
   }
+  revalidatePath(`/contractor/bids/${bidId}`);
+  revalidatePath("/contractor/dashboard");
 }
 
 export async function markAdminMessagesReadAction(bidId: string) {
@@ -157,4 +159,6 @@ export async function markAdminMessagesReadAction(bidId: string) {
   } finally {
     client.release();
   }
+  revalidatePath(`/admin/bids/${bidId}`);
+  revalidatePath("/admin/messages");
 }
