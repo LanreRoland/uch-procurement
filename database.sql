@@ -87,7 +87,6 @@ CREATE TABLE IF NOT EXISTS contractor_profiles (
   review_reason TEXT,
   submitted_at TIMESTAMPTZ,
   reviewed_at TIMESTAMPTZ,
-  decision_reason TEXT,
   reviewed_by TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -183,11 +182,16 @@ CREATE TABLE IF NOT EXISTS bids (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tender_id UUID NOT NULL REFERENCES tenders(id) ON DELETE RESTRICT,
   contractor_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE RESTRICT,
-  status TEXT NOT NULL DEFAULT 'draft'
-    CHECK (status IN ('draft', 'submitted', 'under_review', 'clarification_required', 'accepted', 'declined')),
+  status TEXT NOT NULL DEFAULT 'document_draft'
+    CHECK (status IN ('document_draft', 'documents_submitted', 'documents_approved', 'documents_declined', 'bid_draft', 'bid_submitted', 'bid_accepted', 'bid_declined')),
   receipt_no TEXT UNIQUE,
   submitted_at TIMESTAMPTZ,
   reviewed_at TIMESTAMPTZ,
+  decision_reason TEXT,
+  document_receipt_no TEXT,
+  documents_submitted_at TIMESTAMPTZ,
+  documents_reviewed_at TIMESTAMPTZ,
+  documents_decision_reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (tender_id, contractor_id)
@@ -197,7 +201,39 @@ CREATE INDEX IF NOT EXISTS idx_bids_queue
   ON bids (status, submitted_at DESC);
 
 ALTER TABLE bids
-  ADD COLUMN IF NOT EXISTS decision_reason TEXT;
+  ADD COLUMN IF NOT EXISTS decision_reason TEXT,
+  ADD COLUMN IF NOT EXISTS document_receipt_no TEXT,
+  ADD COLUMN IF NOT EXISTS documents_submitted_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS documents_reviewed_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS documents_decision_reason TEXT;
+
+ALTER TABLE bids DROP CONSTRAINT IF EXISTS bids_status_check;
+
+UPDATE bids SET
+  document_receipt_no = COALESCE(document_receipt_no, receipt_no),
+  documents_submitted_at = COALESCE(documents_submitted_at, submitted_at),
+  documents_reviewed_at = COALESCE(documents_reviewed_at, reviewed_at),
+  documents_decision_reason = COALESCE(documents_decision_reason, decision_reason),
+  receipt_no = NULL,
+  submitted_at = NULL,
+  reviewed_at = NULL,
+  decision_reason = NULL,
+  status = CASE status
+    WHEN 'draft' THEN 'document_draft'
+    WHEN 'submitted' THEN 'documents_submitted'
+    WHEN 'under_review' THEN 'documents_submitted'
+    WHEN 'clarification_required' THEN 'documents_declined'
+    WHEN 'accepted' THEN 'documents_approved'
+    WHEN 'declined' THEN 'documents_declined'
+    ELSE status
+  END
+WHERE status IN ('draft', 'submitted', 'under_review', 'clarification_required', 'accepted', 'declined');
+
+ALTER TABLE bids ALTER COLUMN status SET DEFAULT 'document_draft';
+ALTER TABLE bids ADD CONSTRAINT bids_status_check CHECK (status IN ('document_draft', 'documents_submitted', 'documents_approved', 'documents_declined', 'bid_draft', 'bid_submitted', 'bid_accepted', 'bid_declined'));
+
+CREATE UNIQUE INDEX IF NOT EXISTS bids_document_receipt_unique
+  ON bids (document_receipt_no) WHERE document_receipt_no IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS bid_messages (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -220,6 +256,22 @@ CREATE INDEX IF NOT EXISTS idx_bid_messages_admin_unread
 CREATE INDEX IF NOT EXISTS idx_bid_messages_contractor_unread
   ON bid_messages (bid_id, created_at DESC)
   WHERE sender_type = 'administrator' AND read_by_contractor_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS bid_proposal_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bid_id UUID NOT NULL REFERENCES bids(id) ON DELETE CASCADE,
+  proposal_type TEXT NOT NULL CHECK (proposal_type IN ('technical', 'financial')),
+  original_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL CHECK (mime_type = 'application/pdf'),
+  size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
+  sha256 TEXT NOT NULL,
+  content BYTEA NOT NULL,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (bid_id, proposal_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_bid_proposal_documents_bid
+  ON bid_proposal_documents (bid_id, proposal_type);
 
 CREATE TABLE IF NOT EXISTS bid_documents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 
 export const MAX_UPLOAD_SIZE = 5 * 1024 * 1024;
+export const MAX_PROPOSAL_SIZE = 10 * 1024 * 1024;
 
 export async function validateUpload(value: FormDataEntryValue | null) {
   if (!(value instanceof File) || value.size === 0) throw new Error("Choose a document to upload.");
@@ -17,6 +18,21 @@ export async function validateUpload(value: FormDataEntryValue | null) {
     mime,
     size: value.size,
     originalName: value.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 180) || "document",
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+  };
+}
+
+export async function validateProposalUpload(value: FormDataEntryValue | null) {
+  if (!(value instanceof File) || value.size === 0) throw new Error("Choose a PDF proposal to upload.");
+  if (value.size > MAX_PROPOSAL_SIZE) throw new Error("Each proposal must be 10 MB or smaller.");
+  const bytes = new Uint8Array(await value.arrayBuffer());
+  const pdf = bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
+  if (!pdf || (value.type && value.type.toLowerCase() !== "application/pdf")) throw new Error("Technical and financial proposals must be genuine PDF files.");
+  return {
+    bytes: Buffer.from(bytes),
+    mime: "application/pdf",
+    size: value.size,
+    originalName: value.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 180) || "proposal.pdf",
     sha256: createHash("sha256").update(bytes).digest("hex"),
   };
 }

@@ -5,8 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPool, query } from "@/lib/cms/db";
 import { requireContractor } from "@/lib/contractors/auth";
-import { validateUpload } from "@/lib/upload";
-import { sendBidAdminAlert, sendBidSubmittedEmail } from "@/lib/email/brevo";
+import { validateProposalUpload, validateUpload } from "@/lib/upload";
+import { sendBidAdminAlert, sendBidSubmittedEmail, sendDocumentsAdminAlert, sendDocumentsSubmittedEmail } from "@/lib/email/brevo";
 
 export async function startBidAction(formData: FormData) {
   const account = await requireContractor();
@@ -16,10 +16,9 @@ export async function startBidAction(formData: FormData) {
   const result = await query<{ id: string }>(
     `INSERT INTO bids (tender_id, contractor_id)
      SELECT id, $2 FROM tenders
-     WHERE id = $1 AND status = 'open' AND published_at IS NOT NULL
-       AND opens_at <= now() AND deadline > now()
-     ON CONFLICT (tender_id, contractor_id) DO UPDATE SET updated_at = now()
-     RETURNING id`, [tenderId, account.id],
+     WHERE id = $1 AND status = 'open' AND published_at IS NOT NULL AND opens_at <= now() AND deadline > now()
+     ON CONFLICT (tender_id, contractor_id) DO UPDATE SET updated_at = now() RETURNING id`,
+    [tenderId, account.id],
   );
   if (!result.rows[0]) redirect(`/tenders/${tenderId}?notice=not-open`);
   redirect(`/contractor/bids/${result.rows[0].id}`);
@@ -30,54 +29,75 @@ export async function uploadBidDocumentAction(formData: FormData) {
   const bidId = String(formData.get("bid_id") || "");
   const requirementId = String(formData.get("requirement_id") || "");
   const file = await validateUpload(formData.get("document"));
-  const bidResult = await query<{ status: string; deadline: string }>(
-    `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1 AND b.contractor_id = $2`, [bidId, account.id],
-  );
-  const bid = bidResult.rows[0];
-  if (!bid || !["draft", "clarification_required"].includes(bid.status)) throw new Error("This bid is locked and cannot be changed.");
-  if (new Date(bid.deadline) <= new Date()) throw new Error("The submission deadline has passed.");
-  const requirement = await query("SELECT 1 FROM tender_requirements r JOIN bids b ON b.tender_id = r.tender_id WHERE r.id = $1 AND b.id = $2", [requirementId, bidId]);
-  if (!requirement.rowCount) throw new Error("That requirement does not belong to this bid.");
-  await query(
-    `INSERT INTO bid_documents (bid_id, requirement_id, original_name, mime_type, size_bytes, sha256, content)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (bid_id, requirement_id) DO UPDATE SET original_name = EXCLUDED.original_name, mime_type = EXCLUDED.mime_type,
-       size_bytes = EXCLUDED.size_bytes, sha256 = EXCLUDED.sha256, content = EXCLUDED.content,
-       review_status = 'pending', review_reason = NULL, reviewed_at = NULL, reviewed_by = NULL, uploaded_at = now()`,
-    [bidId, requirementId, file.originalName, file.mime, file.size, file.sha256, file.bytes],
-  );
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const bidResult = await client.query<{ status: string; deadline: string }>(
+      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id
+       WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      [bidId, account.id],
+    );
+    const bid = bidResult.rows[0];
+    if (!bid || !["document_draft", "documents_declined"].includes(bid.status)) throw new Error("Supporting documents are locked and cannot be changed.");
+    if (new Date(bid.deadline) <= new Date()) throw new Error("The submission deadline has passed.");
+    const requirement = await client.query("SELECT 1 FROM tender_requirements r JOIN bids b ON b.tender_id = r.tender_id WHERE r.id = $1 AND b.id = $2", [requirementId, bidId]);
+    if (!requirement.rowCount) throw new Error("That requirement does not belong to this submission.");
+    await client.query(
+      `INSERT INTO bid_documents (bid_id, requirement_id, original_name, mime_type, size_bytes, sha256, content)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (bid_id, requirement_id) DO UPDATE SET original_name = EXCLUDED.original_name, mime_type = EXCLUDED.mime_type,
+         size_bytes = EXCLUDED.size_bytes, sha256 = EXCLUDED.sha256, content = EXCLUDED.content,
+         review_status = 'pending', review_reason = NULL, reviewed_at = NULL, reviewed_by = NULL, uploaded_at = now()`,
+      [bidId, requirementId, file.originalName, file.mime, file.size, file.sha256, file.bytes],
+    );
+    if (bid.status === "documents_declined") {
+      await client.query("UPDATE bids SET status = 'document_draft', document_receipt_no = NULL, documents_submitted_at = NULL, documents_reviewed_at = NULL, documents_decision_reason = NULL WHERE id = $1", [bidId]);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
   revalidatePath(`/contractor/bids/${bidId}`);
   redirect(`/contractor/bids/${bidId}?uploaded=1`);
 }
 
-export async function submitBidAction(formData: FormData) {
+export async function submitDocumentsAction(formData: FormData) {
   const account = await requireContractor();
   const bidId = String(formData.get("bid_id") || "");
   const client = await getPool().connect();
   let receipt = "";
-  let notification: { email: string; company: string; cac: string; tender: string } | null = null;
+  let notification: { email: string; company: string; tender: string } | null = null;
   try {
     await client.query("BEGIN");
     const bidResult = await client.query<{ status: string; deadline: string }>(
-      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE`, [bidId, account.id],
+      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      [bidId, account.id],
     );
     const bid = bidResult.rows[0];
-    if (!bid || !["draft", "clarification_required"].includes(bid.status)) throw new Error("This bid has already been submitted.");
+    if (!bid || bid.status !== "document_draft") throw new Error("The supporting documents have already been submitted.");
     if (new Date(bid.deadline) <= new Date()) throw new Error("The submission deadline has passed.");
     const missing = await client.query(
       `SELECT r.id FROM tender_requirements r JOIN bids b ON b.tender_id = r.tender_id
        LEFT JOIN bid_documents d ON d.bid_id = b.id AND d.requirement_id = r.id
-       WHERE b.id = $1 AND r.required AND d.id IS NULL LIMIT 1`, [bidId],
+       WHERE b.id = $1 AND r.required AND d.id IS NULL LIMIT 1`,
+      [bidId],
     );
-    if (missing.rowCount) throw new Error("Upload every required document before submitting.");
-    receipt = `UCH-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
-    await client.query("UPDATE bids SET status = 'submitted', receipt_no = COALESCE(receipt_no, $1), submitted_at = now() WHERE id = $2", [receipt, bidId]);
-    const notificationResult = await client.query<{ contact_email: string; company_name: string; cac_number: string; title: string }>(`SELECT p.contact_email, p.company_name, p.cac_number, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`, [bidId]);
-    const item = notificationResult.rows[0];
-    notification = { email: item.contact_email, company: item.company_name, cac: item.cac_number, tender: item.title };
+    if (missing.rowCount) throw new Error("Upload every required supporting document before submitting them for review.");
+    receipt = `UCH-DOC-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+    await client.query("UPDATE bids SET status = 'documents_submitted', document_receipt_no = $1, documents_submitted_at = now() WHERE id = $2", [receipt, bidId]);
+    const result = await client.query<{ contact_email: string; company_name: string; title: string }>(
+      `SELECT p.contact_email, p.company_name, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`,
+      [bidId],
+    );
+    const item = result.rows[0];
+    notification = { email: item.contact_email, company: item.company_name, tender: item.title };
     await client.query(
       `INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id, detail)
-       VALUES ('contractor', $1, 'bid_submitted', 'bid', $2, $3)`, [account.id, bidId, receipt],
+       VALUES ('contractor', $1, 'supporting_documents_submitted', 'bid', $2, $3)`,
+      [account.id, bidId, receipt],
     );
     await client.query("COMMIT");
   } catch (error) {
@@ -87,11 +107,95 @@ export async function submitBidAction(formData: FormData) {
     client.release();
   }
   if (notification) {
-    const messages: Promise<boolean>[] = [sendBidSubmittedEmail({ to: notification.email, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId })];
+    const sends: Promise<boolean>[] = [sendDocumentsSubmittedEmail({ to: notification.email, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId })];
     const procurementEmail = process.env.PROCUREMENT_NOTIFICATION_EMAIL;
-    if (procurementEmail) messages.push(sendBidAdminAlert({ to: procurementEmail, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId }));
-    await Promise.all(messages);
+    if (procurementEmail) sends.push(sendDocumentsAdminAlert({ to: procurementEmail, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId }));
+    await Promise.all(sends);
   }
   revalidatePath("/contractor/dashboard");
-  redirect(`/contractor/bids/${bidId}?submitted=1`);
+  redirect(`/contractor/bids/${bidId}?documents_submitted=1`);
+}
+
+export async function uploadBidProposalAction(formData: FormData) {
+  const account = await requireContractor();
+  const bidId = String(formData.get("bid_id") || "");
+  const proposalType = String(formData.get("proposal_type") || "");
+  if (!['technical', 'financial'].includes(proposalType)) throw new Error("Select a valid proposal type.");
+  const file = await validateProposalUpload(formData.get("proposal"));
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query<{ status: string; deadline: string }>(
+      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id
+       WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      [bidId, account.id],
+    );
+    const bid = result.rows[0];
+    if (!bid || !["documents_approved", "bid_draft"].includes(bid.status)) throw new Error("Bid proposals are not currently editable.");
+    if (new Date(bid.deadline) <= new Date()) throw new Error("The final bid submission deadline has passed.");
+    await client.query(
+      `INSERT INTO bid_proposal_documents (bid_id, proposal_type, original_name, mime_type, size_bytes, sha256, content)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (bid_id, proposal_type) DO UPDATE SET original_name = EXCLUDED.original_name, mime_type = EXCLUDED.mime_type,
+         size_bytes = EXCLUDED.size_bytes, sha256 = EXCLUDED.sha256, content = EXCLUDED.content, uploaded_at = now()`,
+      [bidId, proposalType, file.originalName, file.mime, file.size, file.sha256, file.bytes],
+    );
+    await client.query("UPDATE bids SET status = 'bid_draft' WHERE id = $1 AND status = 'documents_approved'", [bidId]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/contractor/bids/${bidId}`);
+  redirect(`/contractor/bids/${bidId}?proposal=${proposalType}`);
+}
+
+export async function submitFinalBidAction(formData: FormData) {
+  const account = await requireContractor();
+  const bidId = String(formData.get("bid_id") || "");
+  if (formData.get("confirm_final_submission") !== "final") throw new Error("Confirm that the final bid cannot be changed after submission.");
+  const client = await getPool().connect();
+  let receipt = "";
+  let notification: { email: string; company: string; tender: string; cac: string } | null = null;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query<{ status: string; deadline: string }>(
+      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      [bidId, account.id],
+    );
+    const bid = result.rows[0];
+    if (!bid || !["documents_approved", "bid_draft"].includes(bid.status)) throw new Error("The bid is not ready for final submission.");
+    if (new Date(bid.deadline) <= new Date()) throw new Error("The final bid submission deadline has passed.");
+    const proposals = await client.query<{ count: string }>("SELECT count(DISTINCT proposal_type)::text AS count FROM bid_proposal_documents WHERE bid_id = $1", [bidId]);
+    if (Number(proposals.rows[0]?.count || 0) !== 2) throw new Error("Upload both the Technical Proposal and Financial Proposal before final submission.");
+    receipt = `UCH-BID-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+    await client.query("UPDATE bids SET status = 'bid_submitted', receipt_no = $1, submitted_at = now() WHERE id = $2", [receipt, bidId]);
+    const detail = await client.query<{ contact_email: string; company_name: string; cac_number: string; title: string }>(
+      `SELECT p.contact_email, p.company_name, p.cac_number, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`,
+      [bidId],
+    );
+    const item = detail.rows[0];
+    notification = { email: item.contact_email, company: item.company_name, cac: item.cac_number, tender: item.title };
+    await client.query(
+      `INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id, detail)
+       VALUES ('contractor', $1, 'final_bid_submitted', 'bid', $2, $3)`,
+      [account.id, bidId, receipt],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  if (notification) {
+    const sends: Promise<boolean>[] = [sendBidSubmittedEmail({ to: notification.email, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId })];
+    const procurementEmail = process.env.PROCUREMENT_NOTIFICATION_EMAIL;
+    if (procurementEmail) sends.push(sendBidAdminAlert({ to: procurementEmail, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId }));
+    await Promise.all(sends);
+  }
+  revalidatePath("/contractor/dashboard");
+  redirect(`/contractor/bids/${bidId}?bid_submitted=1`);
 }

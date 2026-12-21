@@ -30,9 +30,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const [awardedProjects, contractorParticipation, queue, recentTenders] = await Promise.all([
     query<AwardedProject>(
       `SELECT t.id, t.title, t.reference_no,
-        count(b.id) FILTER (WHERE b.status <> 'draft')::text AS bidder_count,
-        count(b.id) FILTER (WHERE b.status = 'accepted')::text AS accepted_count,
-        string_agg(p.company_name, ', ' ORDER BY p.company_name) FILTER (WHERE b.status = 'accepted') AS awarded_companies
+        count(b.id) FILTER (WHERE b.status IN ('bid_submitted','bid_accepted','bid_declined'))::text AS bidder_count,
+        count(b.id) FILTER (WHERE b.status = 'bid_accepted')::text AS accepted_count,
+        string_agg(p.company_name, ', ' ORDER BY p.company_name) FILTER (WHERE b.status = 'bid_accepted') AS awarded_companies
        FROM tenders t
        LEFT JOIN bids b ON b.tender_id = t.id
        LEFT JOIN contractor_profiles p ON p.user_id = b.contractor_id
@@ -41,19 +41,20 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     ),
     query<ContractorParticipation>(
       `SELECT p.user_id, p.company_name,
-        count(b.id) FILTER (WHERE b.status <> 'draft')::text AS submission_count,
-        count(b.id) FILTER (WHERE b.status = 'accepted')::text AS accepted_count
+        count(b.id) FILTER (WHERE b.status IN ('bid_submitted','bid_accepted','bid_declined'))::text AS submission_count,
+        count(b.id) FILTER (WHERE b.status = 'bid_accepted')::text AS accepted_count
        FROM contractor_profiles p JOIN bids b ON b.contractor_id = p.user_id
-       WHERE b.status <> 'draft'
+       WHERE b.status IN ('bid_submitted','bid_accepted','bid_declined')
        GROUP BY p.user_id, p.company_name
-       ORDER BY count(b.id) FILTER (WHERE b.status = 'accepted') DESC,
-                count(b.id) FILTER (WHERE b.status <> 'draft') DESC,
+       ORDER BY count(b.id) FILTER (WHERE b.status = 'bid_accepted') DESC,
+                count(b.id) FILTER (WHERE b.status IN ('bid_submitted','bid_accepted','bid_declined')) DESC,
                 p.company_name LIMIT 10`,
     ),
     query<{ id: string; company_name: string; tender_title: string; status: string; receipt_no: string | null }>(
-      `SELECT b.id, p.company_name, t.title AS tender_title, b.status, b.receipt_no
+      `SELECT b.id, p.company_name, t.title AS tender_title, b.status, COALESCE(b.receipt_no, b.document_receipt_no) AS receipt_no
        FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id
-       WHERE b.status IN ('submitted','under_review','clarification_required') ORDER BY b.submitted_at DESC NULLS LAST LIMIT 5`,
+       WHERE b.status IN ('documents_submitted','bid_submitted')
+       ORDER BY COALESCE(b.submitted_at, b.documents_submitted_at) DESC NULLS LAST LIMIT 5`,
     ),
     query<{ id: string; title: string; reference_no: string; status: string; deadline: string }>(
       "SELECT id, title, reference_no, status, deadline FROM tenders ORDER BY created_at DESC LIMIT 5",
@@ -86,7 +87,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
 
     <div className="mt-8 grid gap-7 lg:grid-cols-2">
       <section className="glass-card overflow-hidden"><div className="flex items-center justify-between border-b border-slate-200 px-6 py-5"><div><h2 className="font-bold text-slate-950">Recent opportunities</h2><p className="mt-1 text-sm text-slate-500">Latest tender activity</p></div><Link href="/admin/tenders" className="text-sm font-semibold text-uch-green hover:underline">View all</Link></div><div className="divide-y divide-slate-200">{recentTenders.rows.length ? recentTenders.rows.map((tender) => <Link key={tender.id} href={`/admin/tenders/${tender.id}`} className="interactive-row block p-5"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{tender.title}</p><TenderStatusBadge status={tender.status} /></div><p className="mt-2 text-sm text-slate-500">{tender.reference_no} · Deadline {formatPortalDate(tender.deadline)}</p></Link>) : <p className="p-8 text-sm text-slate-500">No opportunity has been created.</p>}</div></section>
-      <section className="glass-card overflow-hidden"><div className="border-b border-slate-200 px-6 py-5"><h2 className="font-bold text-slate-950">Bid review queue</h2><p className="mt-1 text-sm text-slate-500">Submitted bids requiring attention</p></div><div className="divide-y divide-slate-200">{queue.rows.length ? queue.rows.map((bid) => <Link key={bid.id} href={`/admin/bids/${bid.id}`} className="interactive-row block p-5"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{bid.company_name}</p><BidStatusBadge status={bid.status} /></div><p className="mt-2 text-sm text-slate-500">{bid.tender_title} · {bid.receipt_no || "No receipt"}</p></Link>) : <p className="p-8 text-sm text-slate-500">No submitted bid is awaiting review.</p>}</div></section>
+      <section className="glass-card overflow-hidden"><div className="border-b border-slate-200 px-6 py-5"><h2 className="font-bold text-slate-950">Procurement review queue</h2><p className="mt-1 text-sm text-slate-500">Supporting documents and final bids requiring attention</p></div><div className="divide-y divide-slate-200">{queue.rows.length ? queue.rows.map((bid) => <Link key={bid.id} href={`/admin/bids/${bid.id}`} className="interactive-row block p-5"><div className="flex items-center justify-between gap-3"><p className="font-semibold text-slate-950">{bid.company_name}</p><BidStatusBadge status={bid.status} /></div><p className="mt-2 text-sm text-slate-500">{bid.tender_title} · {bid.receipt_no || "No receipt"}</p></Link>) : <p className="p-8 text-sm text-slate-500">Nothing is awaiting review.</p>}</div></section>
     </div>
   </AdminShell>;
 }

@@ -4,6 +4,9 @@ import {
   adminRegistrationAlertTemplate,
   bidReviewTemplate,
   bidSubmittedTemplate,
+  documentsAdminAlertTemplate,
+  documentsDecisionTemplate,
+  documentsSubmittedTemplate,
   passwordResetTemplate,
   procurementMessageTemplate,
   registrationDecisionTemplate,
@@ -83,6 +86,18 @@ export function sendPasswordResetEmail(input: { to: string; resetUrl: string }) 
 
 export function sendBidSubmittedEmail(input: { to: string; companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
   return sendEmail({ to: input.to, template: bidSubmittedTemplate(input) });
+}
+
+export function sendDocumentsSubmittedEmail(input: { to: string; companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
+  return sendEmail({ to: input.to, template: documentsSubmittedTemplate(input) });
+}
+
+export function sendDocumentsAdminAlert(input: { to: string; companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
+  return sendEmail({ to: input.to, template: documentsAdminAlertTemplate(input) });
+}
+
+export function sendDocumentsDecisionEmail(input: { to: string; tenderTitle: string; approved: boolean; bidId: string; reason?: string | null }) {
+  return sendEmail({ to: input.to, template: documentsDecisionTemplate(input) });
 }
 
 export function sendBidReviewEmail(input: { to: string; tenderTitle: string; status: string; bidId: string; reason?: string | null }) {

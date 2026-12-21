@@ -133,6 +133,42 @@ export function bidSubmittedTemplate(input: { companyName: string; tenderTitle: 
   });
 }
 
+export function documentsSubmittedTemplate(input: { companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
+  return renderTemplate({
+    subject: `Supporting documents received: ${input.receipt}`,
+    preheader: `Supporting documents for ${input.tenderTitle} were submitted for review.`,
+    title: "Supporting documents submitted",
+    paragraphs: [`${input.companyName} submitted the required supporting documents for review.`, "This is not the final bid submission. You will be notified when the document package is approved or declined."],
+    details: [{ label: "Company", value: input.companyName }, { label: "Opportunity", value: input.tenderTitle }, { label: "Document receipt", value: input.receipt }, { label: "Stage", value: "Supporting-document review" }],
+    action: { label: "Track document review", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
+  });
+}
+
+export function documentsAdminAlertTemplate(input: { companyName: string; tenderTitle: string; receipt: string; bidId: string }) {
+  return renderTemplate({
+    subject: `Documents awaiting review: ${input.companyName}`,
+    preheader: `${input.companyName} submitted supporting documents for ${input.tenderTitle}.`,
+    title: "Supporting documents awaiting review",
+    paragraphs: ["A contractor submitted a complete supporting-document package. This is not yet a final bid."],
+    details: [{ label: "Company", value: input.companyName }, { label: "Opportunity", value: input.tenderTitle }, { label: "Document receipt", value: input.receipt }],
+    action: { label: "Review documents", href: `${(process.env.ADMIN_PORTAL_URL || "https://admin-uchprocurement.vercel.app").replace(/\/$/, "")}/admin/bids/${encodeURIComponent(input.bidId)}` },
+  });
+}
+
+export function documentsDecisionTemplate(input: { tenderTitle: string; approved: boolean; bidId: string; reason?: string | null }) {
+  return renderTemplate({
+    subject: input.approved ? `Supporting documents approved: ${input.tenderTitle}` : `Supporting documents require attention: ${input.tenderTitle}`,
+    preheader: input.approved ? "Your supporting documents were approved. Prepare your final bid." : "Your supporting documents were declined and can be corrected.",
+    title: input.approved ? "Supporting documents approved" : "Supporting documents declined",
+    paragraphs: input.approved
+      ? ["The complete supporting-document package has been approved.", "You may now prepare and upload separate Technical and Financial Proposal PDFs. This approval is not acceptance of the final bid."]
+      : ["The supporting-document package was not approved.", "Review the feedback, replace the relevant supporting documents, and submit the complete package again."],
+    details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Next stage", value: input.approved ? "Prepare final bid" : "Correct supporting documents" }],
+    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone: "red" } : input.approved ? { title: "Important", text: "Your bid is not submitted until both proposal PDFs are uploaded and you complete the final submission confirmation.", tone: "amber" } : undefined,
+    action: { label: input.approved ? "Prepare your bid" : "Review supporting documents", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
+  });
+}
+
 export function bidReviewTemplate(input: { tenderTitle: string; status: string; bidId: string; reason?: string | null }) {
   const status = input.status.replaceAll("_", " ");
   const tone = input.status === "accepted" ? "green" : input.status === "declined" ? "red" : input.status === "clarification_required" ? "amber" : "blue";
@@ -142,7 +178,7 @@ export function bidReviewTemplate(input: { tenderTitle: string; status: string; 
     title: input.status === "accepted" ? "Bid accepted" : input.status === "declined" ? "Bid decision recorded" : input.status === "clarification_required" ? "Clarification required" : "Bid review updated",
     paragraphs: [`The review status of your submission for ${input.tenderTitle} has changed.`],
     details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Current status", value: status }],
-    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone } : { title: "Review update", text: "Sign in to view the latest document-level review information.", tone },
+    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone } : { title: "Review update", text: "Sign in to view the final bid decision.", tone },
     action: { label: input.status === "clarification_required" ? "Respond to clarification" : "View review details", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
   });
 }

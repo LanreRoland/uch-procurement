@@ -13,7 +13,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     company_name: string; cac_number: string; receipt_no: string | null; status: string;
     document_count: string; requirement_count: string; submitted_at: string | null; contact_email: string;
   }>(
-    `SELECT p.company_name, p.cac_number, p.contact_email, b.receipt_no, b.status, b.submitted_at,
+    `SELECT p.company_name, p.cac_number, p.contact_email,
+            COALESCE(b.receipt_no, b.document_receipt_no) AS receipt_no, b.status,
+            COALESCE(b.submitted_at, b.documents_submitted_at) AS submitted_at,
             count(d.id)::text AS document_count,
             (SELECT count(*)::text FROM tender_requirements r WHERE r.tender_id = b.tender_id AND r.required) AS requirement_count
      FROM bids b
@@ -21,7 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
      LEFT JOIN bid_documents d ON d.bid_id = b.id
      WHERE b.tender_id = $1
      GROUP BY b.id, p.company_name, p.cac_number, p.contact_email
-     ORDER BY b.submitted_at DESC NULLS LAST`,
+     ORDER BY COALESCE(b.submitted_at, b.documents_submitted_at) DESC NULLS LAST`,
     [id],
   );
   const report = await createConfidentialAdminReport({

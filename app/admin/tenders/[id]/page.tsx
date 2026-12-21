@@ -15,12 +15,13 @@ export default async function AdminTenderDetailPage({ params }: { params: Promis
   const [{ tender, requirements, addenda }, bidResult] = await Promise.all([
     getTender(id, true),
     query<{ id: string; status: string; receipt_no: string | null; submitted_at: string | null; company_name: string; document_count: string; requirement_count: string }>(
-      `SELECT b.id, b.status, b.receipt_no, b.submitted_at, p.company_name,
+      `SELECT b.id, b.status, COALESCE(b.receipt_no, b.document_receipt_no) AS receipt_no,
+        COALESCE(b.submitted_at, b.documents_submitted_at) AS submitted_at, p.company_name,
         count(d.id)::text AS document_count,
         (SELECT count(*)::text FROM tender_requirements WHERE tender_id = b.tender_id AND required) AS requirement_count
        FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id
        LEFT JOIN bid_documents d ON d.bid_id = b.id
-       WHERE b.tender_id = $1 GROUP BY b.id, p.company_name ORDER BY b.submitted_at DESC NULLS LAST`, [id]),
+       WHERE b.tender_id = $1 GROUP BY b.id, p.company_name ORDER BY COALESCE(b.submitted_at, b.documents_submitted_at) DESC NULLS LAST`, [id]),
   ]);
   if (!tender) notFound();
   return <AdminShell username={admin.username}>

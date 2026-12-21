@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const journey = [
   { icon: Building2, title: "Verify your company", text: "Create an account, register the company, and submit CAC evidence for approval." },
   { icon: Search, title: "Find an opportunity", text: "Review open tenders, deadlines, eligibility information, and the exact checklist." },
-  { icon: UploadCloud, title: "Prepare your bid", text: "Upload one document against each requirement and save your work as a draft." },
+  { icon: UploadCloud, title: "Verify documents", text: "Submit the required supporting documents for Procurement review before preparing your bid." },
   { icon: ClipboardCheck, title: "Submit and track", text: "Receive a time-stamped receipt and follow document-level review feedback." },
 ];
 

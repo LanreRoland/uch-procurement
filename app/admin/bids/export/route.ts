@@ -8,7 +8,9 @@ export async function GET() {
     company_name: string; title: string; reference_no: string; receipt_no: string | null;
     status: string; document_count: string; requirement_count: string; submitted_at: string | null; cac_number: string;
   }>(
-    `SELECT p.company_name, p.cac_number, t.title, t.reference_no, b.receipt_no, b.status, b.submitted_at,
+    `SELECT p.company_name, p.cac_number, t.title, t.reference_no,
+            COALESCE(b.receipt_no, b.document_receipt_no) AS receipt_no, b.status,
+            COALESCE(b.submitted_at, b.documents_submitted_at) AS submitted_at,
             count(d.id)::text AS document_count,
             (SELECT count(*)::text FROM tender_requirements r WHERE r.tender_id = b.tender_id AND r.required) AS requirement_count
      FROM bids b
@@ -16,11 +18,11 @@ export async function GET() {
      JOIN tenders t ON t.id = b.tender_id
      LEFT JOIN bid_documents d ON d.bid_id = b.id
      GROUP BY b.id, p.company_name, p.cac_number, t.title, t.reference_no
-     ORDER BY b.submitted_at DESC NULLS LAST, b.created_at DESC`,
+     ORDER BY COALESCE(b.submitted_at, b.documents_submitted_at) DESC NULLS LAST, b.created_at DESC`,
   );
   const report = await createConfidentialAdminReport({
     title: "All Bid Submissions",
-    subtitle: `${result.rows.length} bid record${result.rows.length === 1 ? "" : "s"}, including drafts and submitted bids`,
+    subtitle: `${result.rows.length} procurement record${result.rows.length === 1 ? "" : "s"}, covering document review and final bids`,
     filename: `uch-all-bids-${new Date().toISOString().slice(0, 10)}.pdf`,
     generatedBy: admin.username,
     columns: [

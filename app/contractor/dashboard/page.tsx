@@ -18,12 +18,14 @@ const statusView = {
 } as const;
 
 const bidStatusView: Record<string, { label: string; description: string; color: string; icon: typeof Clock3 }> = {
-  draft: { label: "Draft", description: "Not submitted yet", color: "border-slate-200 bg-slate-100 text-slate-700", icon: FileClock },
-  submitted: { label: "Still in review", description: "Submitted successfully and waiting for procurement review", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
-  under_review: { label: "Still in review", description: "The procurement team is reviewing your documents", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
-  clarification_required: { label: "Still in review", description: "Action required: review the feedback and replace the requested document", color: "border-amber-200 bg-amber-100 text-amber-900", icon: ShieldAlert },
-  accepted: { label: "Accepted", description: "Congratulations—your bid has been accepted", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
-  declined: { label: "Rejected", description: "Your bid was not accepted. Open it to view the review feedback", color: "border-red-200 bg-red-100 text-red-800", icon: XCircle },
+  document_draft: { label: "Documents in progress", description: "Upload the required supporting documents", color: "border-slate-200 bg-slate-100 text-slate-700", icon: FileClock },
+  documents_submitted: { label: "Documents in review", description: "Your supporting documents are awaiting Procurement review", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
+  documents_approved: { label: "Prepare your bid", description: "Documents approved—upload your Technical and Financial Proposals", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  documents_declined: { label: "Documents need changes", description: "Open the submission, review the feedback, and resubmit the complete package", color: "border-amber-200 bg-amber-100 text-amber-900", icon: ShieldAlert },
+  bid_draft: { label: "Bid preparation", description: "Complete both proposal PDFs and submit your final bid", color: "border-indigo-200 bg-indigo-100 text-indigo-800", icon: FileClock },
+  bid_submitted: { label: "Final bid in review", description: "Your final bid is locked and awaiting a decision", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
+  bid_accepted: { label: "Bid accepted", description: "Congratulations—your final bid has been accepted", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  bid_declined: { label: "Bid rejected", description: "Your final bid was not accepted. Open it to view the reason", color: "border-red-200 bg-red-100 text-red-800", icon: XCircle },
 };
 
 export default async function ContractorDashboardPage({ searchParams }: { searchParams: Promise<{ saved?: string; submitted?: string; notice?: string; welcome?: string }> }) {
@@ -47,7 +49,7 @@ export default async function ContractorDashboardPage({ searchParams }: { search
        ORDER BY deadline ASC LIMIT 6`,
     ),
     query<{ id: string; status: string; receipt_no: string | null; title: string; reference_no: string; deadline: string; unread_messages: number }>(
-      `SELECT b.id, b.status, b.receipt_no, t.title, t.reference_no, t.deadline,
+      `SELECT b.id, b.status, COALESCE(b.receipt_no, b.document_receipt_no) AS receipt_no, t.title, t.reference_no, t.deadline,
         (SELECT count(*)::int FROM bid_messages m WHERE m.bid_id = b.id AND m.sender_type = 'administrator' AND m.read_by_contractor_at IS NULL) AS unread_messages
        FROM bids b JOIN tenders t ON t.id = b.tender_id
        WHERE b.contractor_id = $1 ORDER BY b.updated_at DESC`, [account.id],
@@ -90,9 +92,9 @@ export default async function ContractorDashboardPage({ searchParams }: { search
             <Link href="/tenders" className="btn-secondary mt-5">Browse all opportunities</Link>
           </div>
           <div className="glass-card p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My bid decisions</h2><p className="mt-1 text-sm text-slate-600">See immediately whether each bid is accepted, rejected, or still in review.</p></div><div className="flex flex-wrap gap-2">{unreadBidMessages > 0 && <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">{unreadBidMessages} new {unreadBidMessages === 1 ? "message" : "messages"}</span>}{bids.some((bid) => bid.status === "accepted") && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{bids.filter((bid) => bid.status === "accepted").length} accepted</span>}</div></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My procurement submissions</h2><p className="mt-1 text-sm text-slate-600">Track document verification, bid preparation, and final decisions.</p></div><div className="flex flex-wrap gap-2">{unreadBidMessages > 0 && <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">{unreadBidMessages} new {unreadBidMessages === 1 ? "message" : "messages"}</span>}{bids.some((bid) => bid.status === "bid_accepted") && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{bids.filter((bid) => bid.status === "bid_accepted").length} accepted</span>}</div></div>
             <div className="mt-5 space-y-3">{bids.length ? bids.map((bid) => {
-              const decision = bidStatusView[bid.status] || bidStatusView.under_review;
+              const decision = bidStatusView[bid.status] || bidStatusView.document_draft;
               const DecisionIcon = decision.icon;
               return <Link key={bid.id} href={`/contractor/bids/${bid.id}`} className="block rounded-xl border border-slate-200 bg-white/75 p-4 transition hover:-translate-y-0.5 hover:border-uch-green/40 hover:shadow-sm">
                 <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-uch-green">{bid.reference_no}</p><p className="mt-1 font-semibold text-slate-950">{bid.title}</p><p className="mt-1 text-xs text-slate-500">{bid.receipt_no || "Not submitted"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${decision.color}`}><DecisionIcon size={14} /> {decision.label}</span>{bid.unread_messages > 0 && <span className="rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white">{bid.unread_messages} new</span>}</div></div>
