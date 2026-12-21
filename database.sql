@@ -214,10 +214,6 @@ UPDATE bids SET
   documents_submitted_at = COALESCE(documents_submitted_at, submitted_at),
   documents_reviewed_at = COALESCE(documents_reviewed_at, reviewed_at),
   documents_decision_reason = COALESCE(documents_decision_reason, decision_reason),
-  receipt_no = NULL,
-  submitted_at = NULL,
-  reviewed_at = NULL,
-  decision_reason = NULL,
   status = CASE status
     WHEN 'draft' THEN 'document_draft'
     WHEN 'submitted' THEN 'documents_submitted'
