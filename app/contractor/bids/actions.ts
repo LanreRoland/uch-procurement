@@ -77,7 +77,7 @@ export async function submitDocumentsAction(formData: FormData) {
       [bidId, account.id],
     );
     const bid = bidResult.rows[0];
-    if (!bid || bid.status !== "document_draft") throw new Error("The supporting documents have already been submitted.");
+    if (!bid || !["document_draft", "documents_declined"].includes(bid.status)) throw new Error("The supporting documents are not available for submission.");
     if (new Date(bid.deadline) <= new Date()) throw new Error("The submission deadline has passed.");
     const missing = await client.query(
       `SELECT r.id FROM tender_requirements r JOIN bids b ON b.tender_id = r.tender_id
@@ -87,7 +87,10 @@ export async function submitDocumentsAction(formData: FormData) {
     );
     if (missing.rowCount) throw new Error("Upload every required supporting document before submitting them for review.");
     receipt = `UCH-DOC-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
-    await client.query("UPDATE bids SET status = 'documents_submitted', document_receipt_no = $1, documents_submitted_at = now() WHERE id = $2", [receipt, bidId]);
+    await client.query(
+      "UPDATE bids SET status = 'documents_submitted', document_receipt_no = $1, documents_submitted_at = now(), documents_reviewed_at = NULL, documents_decision_reason = NULL WHERE id = $2",
+      [receipt, bidId],
+    );
     const result = await client.query<{ contact_email: string; company_name: string; title: string }>(
       `SELECT p.contact_email, p.company_name, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`,
       [bidId],
