@@ -50,18 +50,25 @@ export async function declineDocumentsAction(formData: FormData) {
   if (formData.get("confirm_documents_decline") !== "declined") throw new Error("Confirm the supporting-document decline decision.");
   const client = await getPool().connect();
   let notify: { contact_email: string; title: string } | null = null;
+  let resubmissionAllowed = false;
   try {
     await client.query("BEGIN");
-    const bid = await client.query<{ status: string }>("SELECT status FROM bids WHERE id = $1 FOR UPDATE", [bidId]);
+    const bid = await client.query<{ status: string; document_decline_count: number }>("SELECT status, document_decline_count FROM bids WHERE id = $1 FOR UPDATE", [bidId]);
     if (bid.rows[0]?.status !== "documents_submitted") throw new Error("Only submitted supporting documents can be declined.");
-    await client.query("UPDATE bids SET status = 'documents_declined', documents_reviewed_at = now(), documents_decision_reason = $1 WHERE id = $2", [reason, bidId]);
+    resubmissionAllowed = bid.rows[0].document_decline_count === 0;
+    const nextStatus = resubmissionAllowed ? "documents_declined" : "documents_barred";
+    await client.query(
+      "UPDATE bids SET status = $1, document_decline_count = LEAST(document_decline_count + 1, 2), documents_reviewed_at = now(), documents_decision_reason = $2 WHERE id = $3",
+      [nextStatus, reason, bidId],
+    );
     notify = await notification(client, bidId);
-    await client.query(`INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id, detail) VALUES ('administrator', $1, 'supporting_documents_declined', 'bid', $2, $3)`, [admin.username, bidId, reason]);
+    const auditDetail = `${resubmissionAllowed ? "First decline: one final document resubmission permitted." : "Second decline: contractor barred from reapplying to this tender."}\n\n${reason}`;
+    await client.query(`INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id, detail) VALUES ('administrator', $1, 'supporting_documents_declined', 'bid', $2, $3)`, [admin.username, bidId, auditDetail]);
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
-  if (notify) await sendDocumentsDecisionEmail({ to: notify.contact_email, tenderTitle: notify.title, approved: false, bidId, reason });
+  if (notify) await sendDocumentsDecisionEmail({ to: notify.contact_email, tenderTitle: notify.title, approved: false, bidId, reason, resubmissionAllowed });
   revalidatePath(`/admin/bids/${bidId}`); revalidatePath("/contractor/dashboard");
-  redirect(`/admin/bids/${bidId}?documents_declined=1`);
+  redirect(`/admin/bids/${bidId}?${resubmissionAllowed ? "documents_declined" : "documents_barred"}=1`);
 }
 
 export async function acceptFinalBidAction(formData: FormData) {

@@ -96,7 +96,7 @@ export function sendDocumentsAdminAlert(input: { to: string; companyName: string
   return sendEmail({ to: input.to, template: documentsAdminAlertTemplate(input) });
 }
 
-export function sendDocumentsDecisionEmail(input: { to: string; tenderTitle: string; approved: boolean; bidId: string; reason?: string | null }) {
+export function sendDocumentsDecisionEmail(input: { to: string; tenderTitle: string; approved: boolean; bidId: string; reason?: string | null; resubmissionAllowed?: boolean }) {
   return sendEmail({ to: input.to, template: documentsDecisionTemplate(input) });
 }
 

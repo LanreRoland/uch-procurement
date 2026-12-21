@@ -184,7 +184,7 @@ CREATE TABLE IF NOT EXISTS bids (
   tender_id UUID NOT NULL REFERENCES tenders(id) ON DELETE RESTRICT,
   contractor_id UUID NOT NULL REFERENCES contractor_accounts(id) ON DELETE RESTRICT,
   status TEXT NOT NULL DEFAULT 'document_draft'
-    CHECK (status IN ('document_draft', 'documents_submitted', 'documents_approved', 'documents_declined', 'bid_draft', 'bid_submitted', 'bid_accepted', 'bid_declined')),
+    CHECK (status IN ('document_draft', 'documents_submitted', 'documents_approved', 'documents_declined', 'documents_barred', 'bid_draft', 'bid_submitted', 'bid_accepted', 'bid_declined')),
   receipt_no TEXT UNIQUE,
   submitted_at TIMESTAMPTZ,
   reviewed_at TIMESTAMPTZ,
@@ -193,6 +193,7 @@ CREATE TABLE IF NOT EXISTS bids (
   documents_submitted_at TIMESTAMPTZ,
   documents_reviewed_at TIMESTAMPTZ,
   documents_decision_reason TEXT,
+  document_decline_count INTEGER NOT NULL DEFAULT 0 CHECK (document_decline_count BETWEEN 0 AND 2),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (tender_id, contractor_id)
@@ -206,7 +207,8 @@ ALTER TABLE bids
   ADD COLUMN IF NOT EXISTS document_receipt_no TEXT,
   ADD COLUMN IF NOT EXISTS documents_submitted_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS documents_reviewed_at TIMESTAMPTZ,
-  ADD COLUMN IF NOT EXISTS documents_decision_reason TEXT;
+  ADD COLUMN IF NOT EXISTS documents_decision_reason TEXT,
+  ADD COLUMN IF NOT EXISTS document_decline_count INTEGER NOT NULL DEFAULT 0;
 
 ALTER TABLE bids DROP CONSTRAINT IF EXISTS bids_status_check;
 
@@ -227,7 +229,10 @@ UPDATE bids SET
 WHERE status IN ('draft', 'submitted', 'under_review', 'clarification_required', 'accepted', 'declined');
 
 ALTER TABLE bids ALTER COLUMN status SET DEFAULT 'document_draft';
-ALTER TABLE bids ADD CONSTRAINT bids_status_check CHECK (status IN ('document_draft', 'documents_submitted', 'documents_approved', 'documents_declined', 'bid_draft', 'bid_submitted', 'bid_accepted', 'bid_declined'));
+ALTER TABLE bids ADD CONSTRAINT bids_status_check CHECK (status IN ('document_draft', 'documents_submitted', 'documents_approved', 'documents_declined', 'documents_barred', 'bid_draft', 'bid_submitted', 'bid_accepted', 'bid_declined'));
+
+ALTER TABLE bids DROP CONSTRAINT IF EXISTS bids_document_decline_count_check;
+ALTER TABLE bids ADD CONSTRAINT bids_document_decline_count_check CHECK (document_decline_count BETWEEN 0 AND 2);
 
 CREATE UNIQUE INDEX IF NOT EXISTS bids_document_receipt_unique
   ON bids (document_receipt_no) WHERE document_receipt_no IS NOT NULL;
@@ -301,6 +306,23 @@ CREATE TABLE IF NOT EXISTS procurement_audit_events (
 
 CREATE INDEX IF NOT EXISTS idx_procurement_audit_entity
   ON procurement_audit_events (entity_type, entity_id, created_at DESC);
+
+-- Preserve the number of document-review declines when upgrading an existing
+-- deployment. A first decline permits one final resubmission; a second is final.
+UPDATE bids b
+SET document_decline_count = LEAST(2, history.decline_count)
+FROM (
+  SELECT entity_id, count(*)::int AS decline_count
+  FROM procurement_audit_events
+  WHERE entity_type = 'bid' AND event_type = 'supporting_documents_declined'
+  GROUP BY entity_id
+) history
+WHERE b.id = history.entity_id
+  AND b.document_decline_count < LEAST(2, history.decline_count);
+
+UPDATE bids
+SET document_decline_count = 1
+WHERE status = 'documents_declined' AND document_decline_count = 0;
 
 DROP TRIGGER IF EXISTS tenders_set_updated_at ON tenders;
 CREATE TRIGGER tenders_set_updated_at BEFORE UPDATE ON tenders

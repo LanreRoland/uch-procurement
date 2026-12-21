@@ -155,17 +155,20 @@ export function documentsAdminAlertTemplate(input: { companyName: string; tender
   });
 }
 
-export function documentsDecisionTemplate(input: { tenderTitle: string; approved: boolean; bidId: string; reason?: string | null }) {
+export function documentsDecisionTemplate(input: { tenderTitle: string; approved: boolean; bidId: string; reason?: string | null; resubmissionAllowed?: boolean }) {
+  const canResubmit = !input.approved && input.resubmissionAllowed === true;
   return renderTemplate({
-    subject: input.approved ? `Supporting documents approved: ${input.tenderTitle}` : `Supporting documents require attention: ${input.tenderTitle}`,
-    preheader: input.approved ? "Your supporting documents were approved. Prepare your final bid." : "Your supporting documents were declined and can be corrected.",
-    title: input.approved ? "Supporting documents approved" : "Supporting documents declined",
+    subject: input.approved ? `Supporting documents approved: ${input.tenderTitle}` : canResubmit ? `Final document correction required: ${input.tenderTitle}` : `Document application closed: ${input.tenderTitle}`,
+    preheader: input.approved ? "Your supporting documents were approved. Prepare your final bid." : canResubmit ? "Your supporting documents were declined. One final resubmission is available." : "Your second supporting-document submission was declined and is now closed.",
+    title: input.approved ? "Supporting documents approved" : canResubmit ? "One final resubmission available" : "Supporting-document application closed",
     paragraphs: input.approved
       ? ["The complete supporting-document package has been approved.", "You may now prepare and upload separate Technical and Financial Proposal PDFs. This approval is not acceptance of the final bid."]
-      : ["The supporting-document package was not approved.", "Review the feedback, replace the relevant supporting documents, and submit the complete package again."],
-    details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Next stage", value: input.approved ? "Prepare final bid" : "Correct supporting documents" }],
+      : canResubmit
+        ? ["The supporting-document package was not approved.", "You may replace the relevant documents and resubmit the complete package one final time. A second decline will permanently close this application."]
+        : ["The resubmitted supporting-document package was not approved.", "The permitted resubmission has been used. You can no longer reapply to this procurement opportunity."],
+    details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Next stage", value: input.approved ? "Prepare final bid" : canResubmit ? "Final document resubmission" : "Application closed" }],
     callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone: "red" } : input.approved ? { title: "Important", text: "Your bid is not submitted until both proposal PDFs are uploaded and you complete the final submission confirmation.", tone: "amber" } : undefined,
-    action: { label: input.approved ? "Prepare your bid" : "Review supporting documents", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
+    action: { label: input.approved ? "Prepare your bid" : canResubmit ? "Correct supporting documents" : "View final decision", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
   });
 }
 
