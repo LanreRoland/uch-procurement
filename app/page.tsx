@@ -35,7 +35,7 @@ export default async function HomePage() {
 
   return <>
     <Navbar />
-    <main>
+    <main className="public-palette">
       <section className="page-hero relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-black/15 to-transparent" />
         <div className="relative mx-auto max-w-7xl px-4 py-24 text-white sm:px-6 lg:px-8 lg:py-32">

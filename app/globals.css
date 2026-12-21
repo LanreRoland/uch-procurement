@@ -7,9 +7,10 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply text-gray-800 bg-slate-50;
+    @apply text-gray-800;
     font-family: 'Segoe UI', Arial, sans-serif;
-    background-image: linear-gradient(rgba(248, 250, 252, 0.90), rgba(248, 250, 252, 0.90)), url('/uch-aerial-watermark.webp');
+    background-color: #d9e7d7;
+    background-image: linear-gradient(rgba(217, 231, 215, 0.88), rgba(232, 237, 218, 0.90)), url('/uch-aerial-watermark.webp');
     background-attachment: fixed;
     background-position: center;
     background-size: cover;
@@ -25,8 +26,48 @@
   }
 }
 
+/* A warmer UCH surface system: sage and ivory replace stark white panels. */
+.portal-shell .bg-white,
+.portal-shell .bg-white\/75,
+.portal-shell .bg-white\/80,
+.portal-shell .bg-white\/90,
+.portal-shell .bg-white\/95,
+.admin-palette .bg-white,
+.admin-palette .bg-white\/75,
+.admin-palette .bg-white\/80,
+.admin-palette .bg-white\/90,
+.admin-palette .bg-white\/95,
+.public-palette .bg-white,
+.public-palette .bg-white\/70,
+.public-palette .bg-white\/75,
+.public-palette .bg-white\/90,
+.public-palette .bg-white\/95 {
+  background-color: #eef3df;
+}
+
+.portal-shell .bg-slate-50,
+.portal-shell .bg-slate-50\/50,
+.portal-shell .bg-slate-50\/70,
+.portal-shell .bg-slate-50\/80,
+.portal-shell .bg-slate-50\/90,
+.portal-shell .bg-gray-50,
+.admin-palette .bg-slate-50,
+.admin-palette .bg-slate-50\/70,
+.admin-palette .bg-slate-50\/90,
+.admin-palette .bg-gray-50 {
+  background-color: #dce9d7;
+}
+
+.portal-shell .border-slate-200,
+.portal-shell .border-gray-200,
+.admin-palette .border-slate-200,
+.admin-palette .border-gray-200,
+.public-palette .border-slate-200 {
+  border-color: rgba(0, 77, 41, 0.16);
+}
+
 .preview-tool {
-  @apply rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-uch-green/30 hover:bg-uch-green-light hover:text-uch-green disabled:cursor-not-allowed disabled:opacity-40;
+  @apply rounded-lg border border-uch-green/15 bg-uch-cream p-2 text-slate-700 transition hover:border-uch-green/30 hover:bg-uch-green-light hover:text-uch-green disabled:cursor-not-allowed disabled:opacity-40;
 }
 
 @layer components {
@@ -54,8 +95,9 @@
   .badge-award    { @apply badge bg-yellow-100 text-yellow-800; }
   .badge-advert   { @apply badge bg-purple-100 text-purple-800; }
   .card {
-    @apply bg-white border border-gray-200 rounded-lg shadow-sm transition duration-300
-           hover:-translate-y-1 hover:border-uch-green/20 hover:shadow-[0_16px_36px_rgba(15,23,42,0.10)];
+    @apply border border-uch-green/15 rounded-lg shadow-sm transition duration-300
+           hover:-translate-y-1 hover:border-uch-green/35 hover:shadow-[0_16px_36px_rgba(0,51,25,0.14)];
+    background: rgba(239, 244, 226, 0.96);
   }
   .portal-shell {
     background: transparent;
@@ -69,8 +111,9 @@
     background-size: cover;
   }
   .glass-card {
-    @apply rounded-2xl border border-white/70 bg-white/90 shadow-sm backdrop-blur-md transition duration-300
-           hover:border-uch-green/20 hover:shadow-[0_18px_48px_rgba(15,23,42,0.10)];
+    @apply rounded-2xl border border-uch-green/15 shadow-sm backdrop-blur-md transition duration-300
+           hover:border-uch-green/35 hover:shadow-[0_18px_48px_rgba(0,51,25,0.14)];
+    background: rgba(233, 241, 222, 0.94);
   }
   .eyebrow {
     @apply text-xs font-bold uppercase tracking-[0.2em] text-uch-green;
@@ -82,9 +125,10 @@
     @apply mb-1.5 block text-sm font-medium text-gray-700;
   }
   .form-input {
-    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900
-           outline-none transition duration-300 hover:border-uch-green/40 hover:bg-emerald-50/20
-           focus:border-transparent focus:bg-white focus:ring-2 focus:ring-uch-green focus:shadow-[0_0_0_4px_rgba(0,77,41,0.08)];
+    @apply w-full rounded-lg border border-uch-green/20 px-4 py-2.5 text-sm text-gray-900
+           outline-none transition duration-300 hover:border-uch-green/45
+           focus:border-transparent focus:ring-2 focus:ring-uch-green focus:shadow-[0_0_0_4px_rgba(0,77,41,0.10)];
+    background-color: #f7f1df;
   }
   .section-title {
     @apply text-2xl font-bold text-uch-green font-display mb-1;
@@ -94,7 +138,7 @@
   }
 
   .home-link-light {
-    @apply inline-flex items-center gap-2 rounded-full border border-uch-green/15 bg-white/90 px-4 py-2.5 text-sm font-bold text-uch-green shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:border-uch-green/30 hover:bg-uch-green hover:text-white hover:shadow-md;
+    @apply inline-flex items-center gap-2 rounded-full border border-uch-green/20 bg-uch-cream/95 px-4 py-2.5 text-sm font-bold text-uch-green shadow-sm backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:border-uch-green/40 hover:bg-uch-green hover:text-white hover:shadow-md;
   }
 
   .home-link-dark {
@@ -153,14 +197,16 @@
   }
 
   .admin-login-page {
-    background-image: linear-gradient(rgba(248, 250, 252, 0.80), rgba(248, 250, 252, 0.80)), url('/uch-aerial-watermark.webp');
+    background-color: #c7dac7;
+    background-image: linear-gradient(rgba(200, 220, 199, 0.78), rgba(228, 231, 207, 0.82)), url('/uch-aerial-watermark.webp');
     background-attachment: fixed;
     background-position: center;
     background-size: cover;
   }
 
   .admin-login-panel {
-    background-image: linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)), url('/uch-aerial-watermark.webp');
+    background-color: #edf2df;
+    background-image: linear-gradient(rgba(237, 242, 223, 0.94), rgba(243, 238, 220, 0.94)), url('/uch-aerial-watermark.webp');
     background-position: center;
     background-size: cover;
   }

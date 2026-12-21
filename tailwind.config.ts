@@ -11,11 +11,13 @@ const config: Config = {
         uch: {
           green: "#004D29",
           "green-dark": "#003319",
-          "green-mid": "#006633",
-          "green-light": "#E8F5EE",
-          gold: "#C9A227",
-          "gold-light": "#E8C85A",
-          "gold-dark": "#9A7B1A",
+          "green-mid": "#176B46",
+          "green-light": "#D5E8DA",
+          sage: "#BFD5C0",
+          cream: "#F3EEDC",
+          gold: "#C49A2C",
+          "gold-light": "#E4C76A",
+          "gold-dark": "#8B6914",
         },
       },
       fontFamily: {
