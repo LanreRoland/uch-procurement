@@ -13,11 +13,7 @@ html.dark {
   body {
     @apply text-gray-800;
     font-family: 'Segoe UI', Arial, sans-serif;
-    background-color: #f3f1e9;
-    background-image: linear-gradient(rgba(243, 241, 233, 0.94), rgba(247, 246, 241, 0.95)), url('/uch-aerial-watermark.webp');
-    background-attachment: fixed;
-    background-position: center;
-    background-size: cover;
+    background: transparent;
     transition: background-color 220ms ease, color 220ms ease;
   }
   ::selection {
@@ -29,6 +25,37 @@ html.dark {
   h1, h2, h3, h4 {
     font-family: Georgia, 'Times New Roman', serif;
   }
+}
+
+.site-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #f3f1e9 url('/uch-aerial-watermark.webp') center / cover no-repeat;
+}
+
+.site-watermark-video,
+.site-watermark-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.site-watermark-video {
+  object-fit: cover;
+}
+
+.site-watermark-overlay {
+  background: linear-gradient(rgba(243, 241, 233, 0.88), rgba(247, 246, 241, 0.90));
+}
+
+.site-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
 }
 
 .theme-toggle {
@@ -54,10 +81,17 @@ html.dark {
 }
 
 .dark body {
-  background-color: #0b0f0e;
-  background-image: linear-gradient(rgba(11, 15, 14, 0.965), rgba(15, 20, 18, 0.97)), url('/uch-aerial-watermark.webp');
+  background: transparent;
   color: #e8ebe9;
   font-family: 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+}
+
+.dark .site-watermark {
+  background-color: #0b0f0e;
+}
+
+.dark .site-watermark-overlay {
+  background: linear-gradient(rgba(11, 15, 14, 0.90), rgba(15, 20, 18, 0.92));
 }
 
 .dark h1,
@@ -81,7 +115,7 @@ html.dark {
 }
 
 .dark .page-hero {
-  background-image: linear-gradient(105deg, rgba(8, 13, 11, 0.96), rgba(0, 77, 41, 0.60)), url('/uch-aerial-watermark.webp');
+  background-image: linear-gradient(105deg, rgba(8, 13, 11, 0.94), rgba(0, 77, 41, 0.58));
 }
 
 .dark header.bg-uch-green,
@@ -245,8 +279,8 @@ html.dark {
 }
 
 .dark .admin-login-page {
-  background-color: #0b0f0e;
-  background-image: linear-gradient(rgba(11, 15, 14, 0.84), rgba(11, 15, 14, 0.90)), url('/uch-aerial-watermark.webp');
+  background-color: transparent;
+  background-image: none;
 }
 
 .dark .admin-login-panel {
@@ -340,7 +374,7 @@ html.dark {
     @apply sticky top-0 z-40 border-b border-white/15 bg-uch-green/95 shadow-sm backdrop-blur-xl;
   }
   .page-hero {
-    background-image: linear-gradient(105deg, rgba(0, 51, 25, 0.94), rgba(0, 77, 41, 0.72)), url('/uch-aerial-watermark.webp');
+    background-image: linear-gradient(105deg, rgba(0, 51, 25, 0.90), rgba(0, 77, 41, 0.66));
     background-position: center;
     background-size: cover;
   }
@@ -432,8 +466,8 @@ html.dark {
   }
 
   .admin-login-page {
-    background-color: #e9e7df;
-    background-image: linear-gradient(rgba(237, 235, 227, 0.76), rgba(243, 241, 234, 0.82)), url('/uch-aerial-watermark.webp');
+    background-color: transparent;
+    background-image: none;
     background-attachment: fixed;
     background-position: center;
     background-size: cover;
@@ -460,6 +494,10 @@ html.dark {
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .site-watermark-video {
+      display: none;
+    }
+
     *, *::before, *::after {
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;

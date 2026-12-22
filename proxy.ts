@@ -41,6 +41,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|logo.jpg|uch-procurement-logo.svg|uch-logo-transparent.png|uch-building.jpg|uch-aerial-watermark.webp).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|logo.jpg|uch-procurement-logo.svg|uch-logo-transparent.png|uch-building.jpg|uch-aerial-watermark.webp|uch-aerial-watermark-motion.mp4).*)",
   ],
 };
