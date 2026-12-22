@@ -46,10 +46,11 @@ html.dark {
 
 .site-watermark-video {
   object-fit: cover;
+  filter: saturate(0.9) contrast(1.05);
 }
 
 .site-watermark-overlay {
-  background: linear-gradient(rgba(243, 241, 233, 0.88), rgba(247, 246, 241, 0.90));
+  background: linear-gradient(rgba(243, 241, 233, 0.48), rgba(247, 246, 241, 0.56));
 }
 
 .site-content {
@@ -91,7 +92,7 @@ html.dark {
 }
 
 .dark .site-watermark-overlay {
-  background: linear-gradient(rgba(11, 15, 14, 0.90), rgba(15, 20, 18, 0.92));
+  background: linear-gradient(rgba(11, 15, 14, 0.62), rgba(15, 20, 18, 0.70));
 }
 
 .dark h1,
@@ -106,12 +107,12 @@ html.dark {
 
 .admin-palette.bg-uch-sage\/70,
 .portal-shell.bg-uch-sage\/70 {
-  background-color: rgba(243, 241, 233, 0.92);
+  background-color: transparent;
 }
 
 .dark .admin-palette.bg-uch-sage\/70,
 .dark .portal-shell.bg-uch-sage\/70 {
-  background-color: #0f1412;
+  background-color: transparent;
 }
 
 .dark .page-hero {
