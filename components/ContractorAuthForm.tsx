@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { loginContractorAction, signUpContractorAction } from "@/app/contractor/actions";
+import { contractorAuthHref } from "@/lib/contractors/redirect";
 
-export default function ContractorAuthForm({ mode }: { mode: "login" | "register" }) {
+export default function ContractorAuthForm({ mode, returnTo }: { mode: "login" | "register"; returnTo?: string | null }) {
   const action = mode === "login" ? loginContractorAction : signUpContractorAction;
   const [state, formAction, pending] = useActionState(action, null);
   const [showPassword, setShowPassword] = useState(false);
@@ -13,6 +14,7 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
 
   return (
     <form action={formAction} className="space-y-5">
+      {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
       {state?.error && (
         <div role="alert" className="flex gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.error}
@@ -77,7 +79,7 @@ export default function ContractorAuthForm({ mode }: { mode: "login" | "register
       </button>
       <p className="text-center text-sm text-gray-600">
         {mode === "login" ? "New contractor?" : "Already registered?"}{" "}
-        <Link href={mode === "login" ? "/contractor/register" : "/contractor/login"} className="font-semibold text-uch-green hover:underline">
+        <Link href={contractorAuthHref(mode === "login" ? "register" : "login", returnTo || "")} className="font-semibold text-uch-green hover:underline">
           {mode === "login" ? "Create an account" : "Sign in"}
         </Link>
       </p>

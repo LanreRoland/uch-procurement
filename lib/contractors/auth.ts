@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { query } from "@/lib/cms/db";
 import { assertContractorPortal, isAdminPortal } from "@/lib/portal";
+import { safeContractorReturnPath } from "@/lib/contractors/redirect";
 
 const cookieName = "uch_contractor_session";
 const maxAge = 60 * 60 * 12;
@@ -128,8 +129,11 @@ export async function getContractorSession(): Promise<ContractorAccount | null> 
   return rows[0] ?? null;
 }
 
-export async function requireContractor() {
+export async function requireContractor(returnTo?: string) {
   const account = await getContractorSession();
-  if (!account) redirect("/contractor/login");
+  if (!account) {
+    const safeReturnTo = safeContractorReturnPath(returnTo);
+    redirect(safeReturnTo ? `/contractor/login?returnTo=${encodeURIComponent(safeReturnTo)}` : "/contractor/login");
+  }
   return account;
 }

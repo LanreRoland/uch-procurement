@@ -5,12 +5,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPool, query } from "@/lib/cms/db";
 import { requireContractor } from "@/lib/contractors/auth";
+import { isUuid } from "@/lib/contractors/redirect";
 import { validateProposalUpload, validateUpload } from "@/lib/upload";
 import { sendBidAdminAlert, sendBidSubmittedEmail, sendDocumentsAdminAlert, sendDocumentsSubmittedEmail } from "@/lib/email/brevo";
 
 export async function startBidAction(formData: FormData) {
-  const account = await requireContractor();
   const tenderId = String(formData.get("tender_id") || "");
+  if (!isUuid(tenderId)) throw new Error("Select a valid procurement opportunity.");
+  const account = await requireContractor(`/tenders/${tenderId}`);
   const profile = await query<{ status: string }>("SELECT status FROM contractor_profiles WHERE user_id = $1", [account.id]);
   if (profile.rows[0]?.status !== "approved") redirect("/contractor/dashboard?notice=verification-required");
   const result = await query<{ id: string }>(
