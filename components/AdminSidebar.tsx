@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BriefcaseBusiness, FileText, Home, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { BriefcaseBusiness, FileText, LayoutDashboard, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 import UCHLogo from "@/components/UCHLogo";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -40,7 +40,6 @@ export default function AdminSidebar({ username, unreadMessages = 0 }: { usernam
           <Icon size={19} className="shrink-0" />{expanded && <span>{label}</span>}{label === "Messages" && unreadMessages > 0 && <span className={`${expanded ? "ml-auto" : "absolute right-1 top-1"} rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
         </Link>;
       })}
-      <Link href="/" title={!expanded ? "Public website" : undefined} className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold text-white/70 transition hover:bg-white/10 hover:text-white ${expanded ? "gap-3" : "justify-center"}`}><Home size={19} />{expanded && <span>Public website</span>}</Link>
     </nav>
 
     <div className="border-t border-white/10 p-3">
