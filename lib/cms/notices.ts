@@ -1,3 +1,6 @@
+import "server-only";
+
+import sanitizeHtml from "sanitize-html";
 import { query } from "@/lib/cms/db";
 import { noticeTypes, type Notice, type NoticeInput, type NoticeStats, type NoticeType } from "@/lib/cms/types";
 
@@ -17,17 +20,26 @@ const noticeColumns = `
 function normalizeNotice(row: Notice): Notice {
   return {
     ...row,
+    body: sanitizeNoticeBody(row.body),
     created_at: new Date(row.created_at).toISOString(),
     updated_at: new Date(row.updated_at).toISOString(),
     deadline: row.deadline ? new Date(row.deadline).toISOString() : null,
   };
 }
 
+function sanitizeNoticeBody(value: string) {
+  return sanitizeHtml(value, {
+    allowedTags: ["p", "h2", "h3", "ul", "ol", "li", "strong", "em", "s", "blockquote", "code", "pre", "br", "hr"],
+    allowedAttributes: {},
+    disallowedTagsMode: "discard",
+  });
+}
+
 export function validateNoticeInput(input: NoticeInput): NoticeInput {
   const title = input.title.trim();
   const type = input.type;
   const summary = input.summary.trim();
-  const body = input.body.trim();
+  const body = sanitizeNoticeBody(input.body.trim());
   const refNo = input.ref_no?.trim() || null;
   const deadline = input.deadline || null;
 

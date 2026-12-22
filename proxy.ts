@@ -8,7 +8,7 @@ const adminPortalUrl = process.env.ADMIN_PORTAL_URL || "https://admin-uchprocure
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isAdminLogin = pathname === "/admin/login";
-  const isAdminPath = pathname.startsWith("/admin");
+  const isAdminPath = pathname.startsWith("/admin") || pathname === "/diagnostics";
 
   if (portalMode === "admin" && !isAdminPath) {
     const adminUrl = request.nextUrl.clone();
