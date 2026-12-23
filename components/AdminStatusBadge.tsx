@@ -12,17 +12,23 @@ const bidStyles: Record<string, string> = {
   documents_approved: "border-emerald-200 bg-emerald-100 text-emerald-800",
   documents_declined: "border-amber-200 bg-amber-100 text-amber-900",
   documents_barred: "border-red-200 bg-red-100 text-red-800",
-  bid_draft: "border-indigo-200 bg-indigo-100 text-indigo-800",
-  bid_submitted: "border-blue-200 bg-blue-100 text-blue-800",
-  bid_accepted: "border-emerald-200 bg-emerald-100 text-emerald-800",
-  bid_declined: "border-red-200 bg-red-100 text-red-800",
+  technical_draft: "border-indigo-200 bg-indigo-100 text-indigo-800",
+  technical_submitted: "border-blue-200 bg-blue-100 text-blue-800",
+  technical_approved: "border-emerald-200 bg-emerald-100 text-emerald-800",
+  technical_declined: "border-amber-200 bg-amber-100 text-amber-900",
+  financial_draft: "border-indigo-200 bg-indigo-100 text-indigo-800",
+  financial_submitted: "border-blue-200 bg-blue-100 text-blue-800",
+  financial_declined: "border-red-200 bg-red-100 text-red-800",
+  awarded: "border-amber-300 bg-amber-100 text-amber-950",
 };
 
 const bidLabels: Record<string, string> = {
   document_draft: "documents in progress", documents_submitted: "documents under review",
   documents_approved: "prepare bid", documents_declined: "final document resubmission", documents_barred: "document application barred",
-  bid_draft: "bid preparation", bid_submitted: "final bid submitted",
-  bid_accepted: "bid accepted", bid_declined: "bid declined",
+  technical_draft: "technical preparation", technical_submitted: "technical evaluation",
+  technical_approved: "technical approved", technical_declined: "technical revision",
+  financial_draft: "financial preparation", financial_submitted: "final financial evaluation",
+  financial_declined: "financial declined", awarded: "awarded",
 };
 
 function Badge({ status, styles }: { status: string; styles: Record<string, string> }) {

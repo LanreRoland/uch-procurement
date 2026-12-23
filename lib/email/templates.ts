@@ -159,29 +159,36 @@ export function documentsDecisionTemplate(input: { tenderTitle: string; approved
   const canResubmit = !input.approved && input.resubmissionAllowed === true;
   return renderTemplate({
     subject: input.approved ? `Supporting documents approved: ${input.tenderTitle}` : canResubmit ? `Final document correction required: ${input.tenderTitle}` : `Document application closed: ${input.tenderTitle}`,
-    preheader: input.approved ? "Your supporting documents were approved. Prepare your final bid." : canResubmit ? "Your supporting documents were declined. One final resubmission is available." : "Your second supporting-document submission was declined and is now closed.",
+    preheader: input.approved ? "Your supporting documents were approved. Prepare your Technical Proposal." : canResubmit ? "Your supporting documents were declined. One final resubmission is available." : "Your second supporting-document submission was declined and is now closed.",
     title: input.approved ? "Supporting documents approved" : canResubmit ? "One final resubmission available" : "Supporting-document application closed",
     paragraphs: input.approved
-      ? ["The complete supporting-document package has been approved.", "You may now prepare and upload separate Technical and Financial Proposal PDFs. This approval is not acceptance of the final bid."]
+      ? ["The complete supporting-document package has been approved.", "You may now prepare the Technical Proposal for its separate evaluation. Financial submission remains locked until the technical stage is approved."]
       : canResubmit
         ? ["The supporting-document package was not approved.", "You may replace the relevant documents and resubmit the complete package one final time. A second decline will permanently close this application."]
         : ["The resubmitted supporting-document package was not approved.", "The permitted resubmission has been used. You can no longer reapply to this procurement opportunity."],
-    details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Next stage", value: input.approved ? "Prepare final bid" : canResubmit ? "Final document resubmission" : "Application closed" }],
-    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone: "red" } : input.approved ? { title: "Important", text: "Your bid is not submitted until both proposal PDFs are uploaded and you complete the final submission confirmation.", tone: "amber" } : undefined,
-    action: { label: input.approved ? "Prepare your bid" : canResubmit ? "Correct supporting documents" : "View final decision", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
+    details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Next stage", value: input.approved ? "Technical evaluation" : canResubmit ? "Final document resubmission" : "Application closed" }],
+    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone: "red" } : input.approved ? { title: "Important", text: "Submit the Technical Proposal first. The Financial Proposal becomes available only after technical approval.", tone: "amber" } : undefined,
+    action: { label: input.approved ? "Prepare Technical Proposal" : canResubmit ? "Correct supporting documents" : "View final decision", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
   });
 }
 
 export function bidReviewTemplate(input: { tenderTitle: string; status: string; bidId: string; reason?: string | null }) {
   const status = input.status.replaceAll("_", " ");
-  const tone = input.status === "accepted" ? "green" : input.status === "declined" ? "red" : input.status === "clarification_required" ? "amber" : "blue";
+  const titles: Record<string, string> = {
+    technical_submitted: "Technical Proposal submitted",
+    technical_approved: "Technical evaluation approved",
+    technical_declined: "Technical revision required",
+    financial_declined: "Final financial evaluation declined",
+    awarded: "Contract awarded",
+  };
+  const tone = ["awarded", "technical_approved"].includes(input.status) ? "green" : input.status.endsWith("declined") ? "red" : input.status === "clarification_required" ? "amber" : "blue";
   return renderTemplate({
     subject: `UCH bid review update: ${input.tenderTitle}`,
     preheader: `Your bid status is now ${status}.`,
-    title: input.status === "accepted" ? "Bid accepted" : input.status === "declined" ? "Bid decision recorded" : input.status === "clarification_required" ? "Clarification required" : "Bid review updated",
+    title: titles[input.status] || (input.status === "clarification_required" ? "Clarification required" : "Bid review updated"),
     paragraphs: [`The review status of your submission for ${input.tenderTitle} has changed.`],
     details: [{ label: "Opportunity", value: input.tenderTitle }, { label: "Current status", value: status }],
-    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone } : { title: "Review update", text: "Sign in to view the final bid decision.", tone },
+    callout: input.reason ? { title: "Procurement feedback", text: input.reason, tone } : { title: "Review update", text: input.status === "awarded" ? "Your final Financial Proposal was approved and the contract has been awarded to your company." : "Sign in to view the evaluation stage and next action.", tone },
     action: { label: input.status === "clarification_required" ? "Respond to clarification" : "View review details", href: `${siteUrl()}/contractor/bids/${encodeURIComponent(input.bidId)}` },
   });
 }

@@ -7,7 +7,7 @@ import { getPool, query } from "@/lib/cms/db";
 import { requireApprovedContractor } from "@/lib/contractors/auth";
 import { isUuid } from "@/lib/contractors/redirect";
 import { validateProposalUpload, validateUpload } from "@/lib/upload";
-import { sendBidAdminAlert, sendBidSubmittedEmail, sendDocumentsAdminAlert, sendDocumentsSubmittedEmail } from "@/lib/email/brevo";
+import { sendBidAdminAlert, sendBidReviewEmail, sendBidSubmittedEmail, sendDocumentsAdminAlert, sendDocumentsSubmittedEmail } from "@/lib/email/brevo";
 
 export async function startBidAction(formData: FormData) {
   const tenderId = String(formData.get("tender_id") || "");
@@ -148,7 +148,10 @@ export async function uploadBidProposalAction(formData: FormData) {
       [bidId, account.id],
     );
     const bid = result.rows[0];
-    if (!bid || !["documents_approved", "bid_draft"].includes(bid.status)) throw new Error("Bid proposals are not currently editable.");
+    const allowedStatuses = proposalType === "technical"
+      ? ["documents_approved", "technical_draft", "technical_declined"]
+      : ["technical_approved", "financial_draft", "financial_declined"];
+    if (!bid || !allowedStatuses.includes(bid.status)) throw new Error(`${proposalType === "technical" ? "Technical" : "Financial"} proposal uploads are not currently available.`);
     if (new Date(bid.deadline) <= new Date()) throw new Error("The final bid submission deadline has passed.");
     await client.query(
       `INSERT INTO bid_proposal_documents (bid_id, proposal_type, original_name, mime_type, size_bytes, sha256, content)
@@ -157,7 +160,12 @@ export async function uploadBidProposalAction(formData: FormData) {
          size_bytes = EXCLUDED.size_bytes, sha256 = EXCLUDED.sha256, content = EXCLUDED.content, uploaded_at = now()`,
       [bidId, proposalType, file.originalName, file.mime, file.size, file.sha256, file.bytes],
     );
-    await client.query("UPDATE bids SET status = 'bid_draft' WHERE id = $1 AND status = 'documents_approved'", [bidId]);
+    await client.query(
+      proposalType === "technical"
+        ? "UPDATE bids SET status = 'technical_draft', technical_decision_reason = NULL WHERE id = $1"
+        : "UPDATE bids SET status = 'financial_draft', financial_decision_reason = NULL WHERE id = $1",
+      [bidId],
+    );
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -169,13 +177,13 @@ export async function uploadBidProposalAction(formData: FormData) {
   redirect(`/contractor/bids/${bidId}?proposal=${proposalType}`);
 }
 
-export async function submitFinalBidAction(formData: FormData) {
+export async function submitTechnicalProposalAction(formData: FormData) {
   const account = await requireApprovedContractor();
   const bidId = String(formData.get("bid_id") || "");
-  if (formData.get("confirm_final_submission") !== "final") throw new Error("Confirm that the final bid cannot be changed after submission.");
+  if (formData.get("confirm_technical_submission") !== "technical") throw new Error("Confirm the technical proposal submission.");
   const client = await getPool().connect();
   let receipt = "";
-  let notification: { email: string; company: string; tender: string; cac: string } | null = null;
+  let notification: { email: string; company: string; tender: string } | null = null;
   try {
     await client.query("BEGIN");
     const result = await client.query<{ status: string; deadline: string }>(
@@ -188,21 +196,80 @@ export async function submitFinalBidAction(formData: FormData) {
       [bidId, account.id],
     );
     const bid = result.rows[0];
-    if (!bid || !["documents_approved", "bid_draft"].includes(bid.status)) throw new Error("The bid is not ready for final submission.");
-    if (new Date(bid.deadline) <= new Date()) throw new Error("The final bid submission deadline has passed.");
-    const proposals = await client.query<{ count: string }>("SELECT count(DISTINCT proposal_type)::text AS count FROM bid_proposal_documents WHERE bid_id = $1", [bidId]);
-    if (Number(proposals.rows[0]?.count || 0) !== 2) throw new Error("Upload both the Technical Proposal and Financial Proposal before final submission.");
-    receipt = `UCH-BID-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
-    await client.query("UPDATE bids SET status = 'bid_submitted', receipt_no = $1, submitted_at = now() WHERE id = $2", [receipt, bidId]);
-    const detail = await client.query<{ contact_email: string; company_name: string; cac_number: string; title: string }>(
-      `SELECT p.contact_email, p.company_name, p.cac_number, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`,
+    if (!bid || !["technical_draft", "technical_declined"].includes(bid.status)) throw new Error("The technical proposal is not ready for submission.");
+    if (new Date(bid.deadline) <= new Date()) throw new Error("The technical proposal deadline has passed.");
+    const proposal = await client.query("SELECT 1 FROM bid_proposal_documents WHERE bid_id = $1 AND proposal_type = 'technical'", [bidId]);
+    if (proposal.rowCount !== 1) throw new Error("Upload the Technical Proposal PDF before submitting it for evaluation.");
+    receipt = `UCH-TECH-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+    await client.query(
+      "UPDATE bids SET status = 'technical_submitted', technical_receipt_no = $1, technical_submitted_at = now(), technical_reviewed_at = NULL, technical_decision_reason = NULL WHERE id = $2",
+      [receipt, bidId],
+    );
+    const detail = await client.query<{ contact_email: string; company_name: string; title: string }>(
+      `SELECT p.contact_email, p.company_name, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`,
       [bidId],
     );
     const item = detail.rows[0];
-    notification = { email: item.contact_email, company: item.company_name, cac: item.cac_number, tender: item.title };
+    notification = { email: item.contact_email, company: item.company_name, tender: item.title };
     await client.query(
       `INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id, detail)
-       VALUES ('contractor', $1, 'final_bid_submitted', 'bid', $2, $3)`,
+       VALUES ('contractor', $1, 'technical_proposal_submitted', 'bid', $2, $3)`,
+      [account.id, bidId, receipt],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  if (notification) {
+    const sends: Promise<boolean>[] = [sendBidReviewEmail({ to: notification.email, tenderTitle: notification.tender, status: "technical_submitted", bidId })];
+    const procurementEmail = process.env.PROCUREMENT_NOTIFICATION_EMAIL;
+    if (procurementEmail) sends.push(sendBidAdminAlert({ to: procurementEmail, companyName: notification.company, tenderTitle: notification.tender, receipt, bidId }));
+    await Promise.all(sends);
+  }
+  revalidatePath("/contractor/dashboard");
+  redirect(`/contractor/bids/${bidId}?technical_submitted=1`);
+}
+
+export async function submitFinancialProposalAction(formData: FormData) {
+  const account = await requireApprovedContractor();
+  const bidId = String(formData.get("bid_id") || "");
+  if (formData.get("confirm_financial_submission") !== "financial") throw new Error("Confirm that the financial proposal is final.");
+  const client = await getPool().connect();
+  let receipt = "";
+  let notification: { email: string; company: string; tender: string } | null = null;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query<{ status: string; deadline: string }>(
+      `SELECT b.status, t.deadline FROM bids b
+       JOIN tenders t ON t.id = b.tender_id
+       JOIN contractor_profiles p ON p.user_id = b.contractor_id
+       WHERE b.id = $1 AND b.contractor_id = $2 AND p.status = 'approved'
+         AND t.status = 'open' AND t.published_at IS NOT NULL AND t.opens_at <= now() AND t.deadline > now()
+       FOR UPDATE OF b, t, p`,
+      [bidId, account.id],
+    );
+    const bid = result.rows[0];
+    if (!bid || !["financial_draft", "financial_declined"].includes(bid.status)) throw new Error("The financial proposal is not ready for final submission.");
+    if (new Date(bid.deadline) <= new Date()) throw new Error("The financial proposal deadline has passed.");
+    const proposal = await client.query("SELECT 1 FROM bid_proposal_documents WHERE bid_id = $1 AND proposal_type = 'financial'", [bidId]);
+    if (proposal.rowCount !== 1) throw new Error("Upload the Financial Proposal PDF before final submission.");
+    receipt = `UCH-FIN-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+    await client.query(
+      "UPDATE bids SET status = 'financial_submitted', receipt_no = $1, submitted_at = now(), financial_submitted_at = now(), financial_reviewed_at = NULL, financial_decision_reason = NULL WHERE id = $2",
+      [receipt, bidId],
+    );
+    const detail = await client.query<{ contact_email: string; company_name: string; title: string }>(
+      `SELECT p.contact_email, p.company_name, t.title FROM bids b JOIN contractor_profiles p ON p.user_id = b.contractor_id JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1`,
+      [bidId],
+    );
+    const item = detail.rows[0];
+    notification = { email: item.contact_email, company: item.company_name, tender: item.title };
+    await client.query(
+      `INSERT INTO procurement_audit_events (actor_type, actor_id, event_type, entity_type, entity_id, detail)
+       VALUES ('contractor', $1, 'financial_proposal_submitted', 'bid', $2, $3)`,
       [account.id, bidId, receipt],
     );
     await client.query("COMMIT");
@@ -219,5 +286,5 @@ export async function submitFinalBidAction(formData: FormData) {
     await Promise.all(sends);
   }
   revalidatePath("/contractor/dashboard");
-  redirect(`/contractor/bids/${bidId}?bid_submitted=1`);
+  redirect(`/contractor/bids/${bidId}?financial_submitted=1`);
 }

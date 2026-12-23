@@ -20,13 +20,17 @@ const statusView = {
 const bidStatusView: Record<string, { label: string; description: string; color: string; icon: typeof Clock3 }> = {
   document_draft: { label: "Documents in progress", description: "Upload the required supporting documents", color: "border-slate-200 bg-slate-100 text-slate-700", icon: FileClock },
   documents_submitted: { label: "Documents in review", description: "Your supporting documents are awaiting Procurement review", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
-  documents_approved: { label: "Prepare your bid", description: "Documents approved—upload your Technical and Financial Proposals", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  documents_approved: { label: "Prepare technical proposal", description: "Documents approved—submit the Technical Proposal for evaluation", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
   documents_declined: { label: "Final resubmission available", description: "Review the feedback and resubmit the complete document package one final time", color: "border-amber-200 bg-amber-100 text-amber-900", icon: ShieldAlert },
   documents_barred: { label: "Application barred", description: "The final document resubmission was declined; reapplication to this tender is closed", color: "border-red-200 bg-red-100 text-red-800", icon: XCircle },
-  bid_draft: { label: "Bid preparation", description: "Complete both proposal PDFs and submit your final bid", color: "border-indigo-200 bg-indigo-100 text-indigo-800", icon: FileClock },
-  bid_submitted: { label: "Final bid in review", description: "Your final bid is locked and awaiting a decision", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
-  bid_accepted: { label: "Bid accepted", description: "Congratulations—your final bid has been accepted", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
-  bid_declined: { label: "Bid rejected", description: "Your final bid was not accepted. Open it to view the reason", color: "border-red-200 bg-red-100 text-red-800", icon: XCircle },
+  technical_draft: { label: "Technical preparation", description: "Complete and submit the Technical Proposal", color: "border-indigo-200 bg-indigo-100 text-indigo-800", icon: FileClock },
+  technical_submitted: { label: "Technical evaluation", description: "Technical Proposal locked for Procurement review", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
+  technical_approved: { label: "Technical approved", description: "Upload the Financial Proposal for final evaluation", color: "border-emerald-200 bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  technical_declined: { label: "Technical revision required", description: "Review feedback, revise and resubmit the Technical Proposal", color: "border-amber-200 bg-amber-100 text-amber-900", icon: ShieldAlert },
+  financial_draft: { label: "Financial preparation", description: "Complete the final Financial Proposal", color: "border-indigo-200 bg-indigo-100 text-indigo-800", icon: FileClock },
+  financial_submitted: { label: "Final financial evaluation", description: "Financial Proposal locked pending the award decision", color: "border-blue-200 bg-blue-100 text-blue-800", icon: Clock3 },
+  financial_declined: { label: "Financial proposal declined", description: "Open the submission to view Procurement feedback", color: "border-red-200 bg-red-100 text-red-800", icon: XCircle },
+  awarded: { label: "Contract awarded", description: "Congratulations—your final Financial Proposal was approved", color: "border-amber-300 bg-amber-100 text-amber-950", icon: CheckCircle2 },
 };
 
 export default async function ContractorDashboardPage({ searchParams }: { searchParams: Promise<{ saved?: string; submitted?: string; notice?: string; welcome?: string }> }) {
@@ -93,7 +97,7 @@ export default async function ContractorDashboardPage({ searchParams }: { search
             <Link href="/tenders" className="btn-secondary mt-5">Browse all opportunities</Link>
           </div>
           <div className="glass-card p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My procurement submissions</h2><p className="mt-1 text-sm text-slate-600">Track document verification, bid preparation, and final decisions.</p></div><div className="flex flex-wrap gap-2">{unreadBidMessages > 0 && <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">{unreadBidMessages} new {unreadBidMessages === 1 ? "message" : "messages"}</span>}{bids.some((bid) => bid.status === "bid_accepted") && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{bids.filter((bid) => bid.status === "bid_accepted").length} accepted</span>}</div></div>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950">My procurement submissions</h2><p className="mt-1 text-sm text-slate-600">Track documents, technical evaluation, financial evaluation, and awards.</p></div><div className="flex flex-wrap gap-2">{unreadBidMessages > 0 && <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">{unreadBidMessages} new {unreadBidMessages === 1 ? "message" : "messages"}</span>}{bids.some((bid) => bid.status === "awarded") && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{bids.filter((bid) => bid.status === "awarded").length} awarded</span>}</div></div>
             <div className="mt-5 space-y-3">{bids.length ? bids.map((bid) => {
               const decision = bidStatusView[bid.status] || bidStatusView.document_draft;
               const DecisionIcon = decision.icon;

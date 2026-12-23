@@ -14,7 +14,7 @@ export async function listContractorRegistrations(): Promise<ContractorRegistrat
     `SELECT p.*, a.email AS account_email,
             count(DISTINCT d.id)::text AS document_count,
             count(DISTINCT b.id)::text AS bid_count,
-            count(DISTINCT b.id) FILTER (WHERE b.status IN ('bid_submitted','bid_accepted','bid_declined'))::text AS submitted_bid_count
+            count(DISTINCT b.id) FILTER (WHERE b.status IN ('technical_submitted','technical_approved','technical_declined','financial_draft','financial_submitted','financial_declined','awarded'))::text AS submitted_bid_count
      FROM contractor_profiles p
      JOIN contractor_accounts a ON a.id = p.user_id
      LEFT JOIN contractor_documents d ON d.user_id = p.user_id
