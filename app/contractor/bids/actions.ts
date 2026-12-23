@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPool, query } from "@/lib/cms/db";
-import { requireContractor } from "@/lib/contractors/auth";
+import { requireApprovedContractor } from "@/lib/contractors/auth";
 import { isUuid } from "@/lib/contractors/redirect";
 import { validateProposalUpload, validateUpload } from "@/lib/upload";
 import { sendBidAdminAlert, sendBidSubmittedEmail, sendDocumentsAdminAlert, sendDocumentsSubmittedEmail } from "@/lib/email/brevo";
@@ -12,13 +12,12 @@ import { sendBidAdminAlert, sendBidSubmittedEmail, sendDocumentsAdminAlert, send
 export async function startBidAction(formData: FormData) {
   const tenderId = String(formData.get("tender_id") || "");
   if (!isUuid(tenderId)) throw new Error("Select a valid procurement opportunity.");
-  const account = await requireContractor(`/tenders/${tenderId}`);
-  const profile = await query<{ status: string }>("SELECT status FROM contractor_profiles WHERE user_id = $1", [account.id]);
-  if (profile.rows[0]?.status !== "approved") redirect("/contractor/dashboard?notice=verification-required");
+  const account = await requireApprovedContractor(`/tenders/${tenderId}`);
   const result = await query<{ id: string }>(
     `INSERT INTO bids (tender_id, contractor_id)
-     SELECT id, $2 FROM tenders
-     WHERE id = $1 AND status = 'open' AND published_at IS NOT NULL AND opens_at <= now() AND deadline > now()
+     SELECT t.id, $2 FROM tenders t
+     WHERE t.id = $1 AND t.status = 'open' AND t.published_at IS NOT NULL AND t.opens_at <= now() AND t.deadline > now()
+       AND EXISTS (SELECT 1 FROM contractor_profiles p WHERE p.user_id = $2 AND p.status = 'approved')
      ON CONFLICT (tender_id, contractor_id) DO UPDATE SET updated_at = now() RETURNING id`,
     [tenderId, account.id],
   );
@@ -27,7 +26,7 @@ export async function startBidAction(formData: FormData) {
 }
 
 export async function uploadBidDocumentAction(formData: FormData) {
-  const account = await requireContractor();
+  const account = await requireApprovedContractor();
   const bidId = String(formData.get("bid_id") || "");
   const requirementId = String(formData.get("requirement_id") || "");
   const file = await validateUpload(formData.get("document"));
@@ -35,8 +34,12 @@ export async function uploadBidDocumentAction(formData: FormData) {
   try {
     await client.query("BEGIN");
     const bidResult = await client.query<{ status: string; deadline: string }>(
-      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id
-       WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      `SELECT b.status, t.deadline FROM bids b
+       JOIN tenders t ON t.id = b.tender_id
+       JOIN contractor_profiles p ON p.user_id = b.contractor_id
+       WHERE b.id = $1 AND b.contractor_id = $2 AND p.status = 'approved'
+         AND t.status = 'open' AND t.published_at IS NOT NULL AND t.opens_at <= now() AND t.deadline > now()
+       FOR UPDATE OF b, t, p`,
       [bidId, account.id],
     );
     const bid = bidResult.rows[0];
@@ -67,7 +70,7 @@ export async function uploadBidDocumentAction(formData: FormData) {
 }
 
 export async function submitDocumentsAction(formData: FormData) {
-  const account = await requireContractor();
+  const account = await requireApprovedContractor();
   const bidId = String(formData.get("bid_id") || "");
   const client = await getPool().connect();
   let receipt = "";
@@ -75,7 +78,12 @@ export async function submitDocumentsAction(formData: FormData) {
   try {
     await client.query("BEGIN");
     const bidResult = await client.query<{ status: string; deadline: string }>(
-      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      `SELECT b.status, t.deadline FROM bids b
+       JOIN tenders t ON t.id = b.tender_id
+       JOIN contractor_profiles p ON p.user_id = b.contractor_id
+       WHERE b.id = $1 AND b.contractor_id = $2 AND p.status = 'approved'
+         AND t.status = 'open' AND t.published_at IS NOT NULL AND t.opens_at <= now() AND t.deadline > now()
+       FOR UPDATE OF b, t, p`,
       [bidId, account.id],
     );
     const bid = bidResult.rows[0];
@@ -122,7 +130,7 @@ export async function submitDocumentsAction(formData: FormData) {
 }
 
 export async function uploadBidProposalAction(formData: FormData) {
-  const account = await requireContractor();
+  const account = await requireApprovedContractor();
   const bidId = String(formData.get("bid_id") || "");
   const proposalType = String(formData.get("proposal_type") || "");
   if (!['technical', 'financial'].includes(proposalType)) throw new Error("Select a valid proposal type.");
@@ -131,8 +139,12 @@ export async function uploadBidProposalAction(formData: FormData) {
   try {
     await client.query("BEGIN");
     const result = await client.query<{ status: string; deadline: string }>(
-      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id
-       WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      `SELECT b.status, t.deadline FROM bids b
+       JOIN tenders t ON t.id = b.tender_id
+       JOIN contractor_profiles p ON p.user_id = b.contractor_id
+       WHERE b.id = $1 AND b.contractor_id = $2 AND p.status = 'approved'
+         AND t.status = 'open' AND t.published_at IS NOT NULL AND t.opens_at <= now() AND t.deadline > now()
+       FOR UPDATE OF b, t, p`,
       [bidId, account.id],
     );
     const bid = result.rows[0];
@@ -158,7 +170,7 @@ export async function uploadBidProposalAction(formData: FormData) {
 }
 
 export async function submitFinalBidAction(formData: FormData) {
-  const account = await requireContractor();
+  const account = await requireApprovedContractor();
   const bidId = String(formData.get("bid_id") || "");
   if (formData.get("confirm_final_submission") !== "final") throw new Error("Confirm that the final bid cannot be changed after submission.");
   const client = await getPool().connect();
@@ -167,7 +179,12 @@ export async function submitFinalBidAction(formData: FormData) {
   try {
     await client.query("BEGIN");
     const result = await client.query<{ status: string; deadline: string }>(
-      `SELECT b.status, t.deadline FROM bids b JOIN tenders t ON t.id = b.tender_id WHERE b.id = $1 AND b.contractor_id = $2 FOR UPDATE OF b`,
+      `SELECT b.status, t.deadline FROM bids b
+       JOIN tenders t ON t.id = b.tender_id
+       JOIN contractor_profiles p ON p.user_id = b.contractor_id
+       WHERE b.id = $1 AND b.contractor_id = $2 AND p.status = 'approved'
+         AND t.status = 'open' AND t.published_at IS NOT NULL AND t.opens_at <= now() AND t.deadline > now()
+       FOR UPDATE OF b, t, p`,
       [bidId, account.id],
     );
     const bid = result.rows[0];

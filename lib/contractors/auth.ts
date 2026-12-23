@@ -137,3 +137,13 @@ export async function requireContractor(returnTo?: string) {
   }
   return account;
 }
+
+export async function requireApprovedContractor(returnTo?: string) {
+  const account = await requireContractor(returnTo);
+  const { rows } = await query<{ status: string }>(
+    "SELECT status FROM contractor_profiles WHERE user_id = $1 LIMIT 1",
+    [account.id],
+  );
+  if (rows[0]?.status !== "approved") redirect("/contractor/dashboard?notice=verification-required");
+  return account;
+}
