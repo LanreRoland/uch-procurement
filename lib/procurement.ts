@@ -42,7 +42,7 @@ export async function listPublicTenders(search = "") {
   const { rows } = await query<Tender & { requirement_count: string }>(
     `SELECT t.*, count(r.id)::text AS requirement_count
      FROM tenders t LEFT JOIN tender_requirements r ON r.tender_id = t.id
-     WHERE t.status IN ('open', 'closed', 'awarded')
+     WHERE t.status IN ('open', 'closed')
        AND t.published_at IS NOT NULL
        AND ($1 = '%%' OR t.title ILIKE $1 OR t.reference_no ILIKE $1 OR t.category ILIKE $1)
      GROUP BY t.id
